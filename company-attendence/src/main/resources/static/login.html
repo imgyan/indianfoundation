@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="minimalist">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Company Attendance | Login</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/themes.css">
+</head>
+<body>
+
+<div class="login-shell">
+    <div class="login-topbar">
+        <div class="brand">
+            <div class="brand-icon">CA</div>
+            <span>COMPANY ATTENDANCE</span>
+        </div>
+        <div class="theme-switcher" role="group" aria-label="Select UI Theme">
+            <button type="button" class="theme-btn active" data-set-theme="minimalist">☀️ Nordic Minimal</button>
+            <button type="button" class="theme-btn" data-set-theme="cyberpunk">⚡ Cyberpunk Neon</button>
+            <button type="button" class="theme-btn" data-set-theme="glassmorphism">🌌 Aurora Glass</button>
+        </div>
+    </div>
+
+    <div class="login-container">
+        <div class="login-left">
+            <div class="brand">
+                <div class="brand-icon">CA</div>
+                <span>COMPANY ATTENDANCE</span>
+            </div>
+
+            <div class="welcome-hero">
+                <p class="tagline">WORK SMARTER. STAY CONNECTED.</p>
+                <h1>Welcome to your<br>workplace portal.</h1>
+                <p class="description">
+                    Manage attendance, working hours, leave requests
+                    and employee expenses from one place.
+                </p>
+            </div>
+
+            <div class="footer-text">
+                © 2026 Company Attendance Management System
+            </div>
+        </div>
+
+        <div class="login-right">
+            <div class="login-box">
+                <h2>Sign in</h2>
+                <p class="subtitle">Enter your account details to continue.</p>
+
+                <form id="loginForm">
+                    <label for="loginId">Employee ID / Username</label>
+                    <input
+                        type="text"
+                        id="loginId"
+                        placeholder="Enter Employee ID or Username"
+                        autocomplete="username"
+                        required>
+
+                    <label for="password">Password</label>
+                    <div class="password-box">
+                        <input
+                            type="password"
+                            id="password"
+                            placeholder="Enter your password"
+                            autocomplete="current-password"
+                            required>
+                        <button type="button" id="togglePassword">Show</button>
+                    </div>
+
+                    <div id="message" class="message"></div>
+
+                    <button type="submit" id="loginButton">Sign In</button>
+                </form>
+
+                <p class="secure-text">Secure employee and administrator access</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="/js/theme-switcher.js"></script>
+<script>
+    const loginForm = document.getElementById("loginForm");
+    const loginButton = document.getElementById("loginButton");
+    const message = document.getElementById("message");
+    const passwordInput = document.getElementById("password");
+
+    function showMessage(text, success = false) {
+        message.textContent = text;
+        message.className = success ? "message success" : "message";
+    }
+
+    async function getCsrfToken() {
+        const response = await fetch("/api/auth/csrf", {
+            method: "GET",
+            credentials: "same-origin"
+        });
+
+        if (!response.ok) {
+            throw new Error("Unable to initialize secure login.");
+        }
+
+        const data = await response.json();
+        return data.token;
+    }
+
+    document.getElementById("togglePassword").addEventListener("click", function () {
+        const isPassword = passwordInput.type === "password";
+        passwordInput.type = isPassword ? "text" : "password";
+        this.textContent = isPassword ? "Hide" : "Show";
+    });
+
+    loginForm.addEventListener("submit", async function (event) {
+        event.preventDefault();
+
+        const loginId = document.getElementById("loginId").value.trim();
+        const password = passwordInput.value;
+
+        loginButton.disabled = true;
+        loginButton.textContent = "Signing in...";
+        showMessage("");
+
+        try {
+            const csrfToken = await getCsrfToken();
+
+            const response = await fetch("/api/auth/login", {
+                method: "POST",
+                credentials: "same-origin",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-XSRF-TOKEN": csrfToken
+                },
+                body: JSON.stringify({
+                    loginId: loginId,
+                    password: password
+                })
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                showMessage(data.message || "Login failed.");
+                return;
+            }
+
+            showMessage("Login successful! Opening dashboard...", true);
+
+            setTimeout(() => {
+                window.location.href = "/dashboard.html";
+            }, 600);
+        } catch (error) {
+            showMessage(error.message || "Unable to connect to the server.");
+        } finally {
+            loginButton.disabled = false;
+            loginButton.textContent = "Sign In";
+        }
+    });
+</script>
+</body>
+</html>

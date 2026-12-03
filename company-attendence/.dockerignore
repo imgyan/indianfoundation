@@ -1,0 +1,10 @@
+.git
+.github
+.idea
+.settings
+.classpath
+.project
+target
+private-uploads
+*.log
+.DS_Store

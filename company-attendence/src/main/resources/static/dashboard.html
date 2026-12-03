@@ -1,0 +1,4456 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="minimalist">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Company Attendance | Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/themes.css">
+
+    <style>
+      .attendance-location-chip{border:0;border-radius:999px;padding:7px 10px;font-family:inherit;font-size:12px;line-height:1.3;font-weight:600;cursor:pointer;white-space:nowrap;display:inline-flex;gap:6px;align-items:center} .attendance-location-chip:hover{filter:brightness(.96);box-shadow:0 0 0 2px rgba(59,130,246,.12)}
+      .attendance-detail-overlay{position:fixed;inset:0;background:rgba(12,18,30,.58);backdrop-filter:blur(4px);z-index:11000;display:flex;align-items:center;justify-content:center;padding:16px}.attendance-detail-card{position:relative;width:min(540px,100%);max-height:90vh;overflow:auto;background:var(--card-bg,#fff);color:var(--text-color,#172033);border-radius:22px;padding:25px;box-shadow:0 25px 80px rgba(0,0,0,.35)}.attendance-detail-close{position:absolute;right:14px;top:10px;border:0;background:transparent;color:inherit;font-size:28px;cursor:pointer}.attendance-detail-title{font-size:20px;font-weight:800;margin:4px 30px 4px 0}.attendance-detail-subtitle{opacity:.7;font-size:13px;margin-bottom:18px}.attendance-detail-badge{display:inline-block;border-radius:999px;padding:8px 12px;font-size:13px;font-weight:700;margin-bottom:18px}.attendance-detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.attendance-detail-grid>div{padding:12px;border:1px solid rgba(128,128,128,.22);border-radius:13px;min-width:0}.attendance-detail-grid small{display:block;opacity:.65;font-size:11px;margin-bottom:6px}.attendance-detail-grid strong{display:block;font-size:13px;overflow-wrap:anywhere}.attendance-map-link{display:block;text-align:center;margin-top:16px;padding:12px;border-radius:12px;background:#2563eb;color:#fff;text-decoration:none;font-weight:700}.attendance-location-note{margin-top:14px;font-size:13px;opacity:.75;padding:12px;border-radius:12px;background:rgba(128,128,128,.1)}@media(max-width:480px){.attendance-detail-grid{grid-template-columns:1fr}}
+    </style>
+
+</head>
+<body>
+
+<div class="layout">
+    <aside class="sidebar" id="sidebar">
+        <div>
+            <div class="logo"><span>CA</span> Indian Foundation</div>
+            <div class="nav-title">MAIN MENU</div>
+            <nav class="nav">
+                <a class="active" onclick="showSection('overview',this)">▦ &nbsp; Dashboard</a>
+                <a id="employeeMenu" onclick="showSection('employees',this)">♙ &nbsp; Employees</a>
+                <a onclick="showSection('attendance',this)">◷ &nbsp; Attendance</a>
+                <a onclick="showSection('leave',this)">▣ &nbsp; Leave Management</a>
+                <a onclick="showSection('expenses',this)">₹ &nbsp; Expenses</a>
+                <a onclick="showSection('profile',this)">♙ &nbsp; My Profile</a>
+            </nav>
+        </div>
+        <div class="sidebar-bottom">
+            <nav class="nav">
+                <a onclick="logout()">↪ &nbsp; Logout</a>
+            </nav>
+        </div>
+    </aside>
+
+    <main class="main">
+        <header class="topbar">
+            <div style="display:flex;align-items:center;gap:12px">
+                <button class="menu-btn" onclick="toggleMenu()">☰</button>
+                <h2 id="pageTitle">Dashboard</h2>
+            </div>
+            <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+                <div class="theme-switcher" role="group" aria-label="Live Theme Switcher">
+                    <button type="button" class="theme-btn active" data-set-theme="minimalist">☀️ Nordic Minimal</button>
+                    <button type="button" class="theme-btn" data-set-theme="cyberpunk">⚡ Cyberpunk Neon</button>
+                    <button type="button" class="theme-btn" data-set-theme="glassmorphism">🌌 Aurora Glass</button>
+                </div>
+                <div class="user-info">
+                    <div class="avatar" id="avatar">U</div>
+                    <div>
+                        <strong id="userName">Loading...</strong>
+                        <div id="userRole" style="color:var(--text-muted);font-size:12px;margin-top:2px">Loading</div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div class="content">
+            <section id="overview">
+                <div class="welcome">
+                    <h1 id="welcomeText">Welcome!</h1>
+                    <p>Here is your company account overview.</p>
+                </div>
+
+                <div class="cards" id="adminCards">
+                    <div class="card">
+                        <div class="card-label">Total Employees</div>
+                        <div class="card-value" id="totalEmployees">0</div>
+                        <div class="card-note">Registered employee accounts</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-label">Active Employees</div>
+                        <div class="card-value" id="activeEmployees">0</div>
+                        <div class="card-note">Currently active accounts</div>
+                    </div>
+                    <div class="card dashboard-highlight attendance-highlight" role="button" tabindex="0"
+                         aria-label="View employees present today" title="Click to view today's present employees"
+                         onclick="openEmployeesPresentToday()"
+                         onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openEmployeesPresentToday();}">
+                        <div class="card-label">Employees Present Today</div>
+                        <div class="card-value" id="adminAttendanceToday">—</div>
+                        <div class="card-note">Click to view today's present employees</div>
+                    </div>
+                    <div class="card dashboard-highlight pending-highlight pending-request-tile" role="button" tabindex="0"
+                         onclick="openPendingRequests()"
+                         onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openPendingRequests();}">
+                        <div class="card-label">Pending Expense Requests</div>
+                        <div class="card-value" id="adminPendingRequests">—</div>
+                        <div class="card-note">Claims waiting for admin review</div>
+                    </div>
+                </div>
+
+                <div class="cards hidden" id="employeeCards">
+                    <div class="card">
+                        <div class="card-label">Employee ID</div>
+                        <div class="card-value" style="font-size:21px" id="employeeId">—</div>
+                        <div class="card-note">Your company identification</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-label">Department</div>
+                        <div class="card-value" style="font-size:21px" id="department">—</div>
+                        <div class="card-note">Your assigned department</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-label">Designation</div>
+                        <div class="card-value" style="font-size:21px" id="designation">—</div>
+                        <div class="card-note">Your job designation</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-label">Account Status</div>
+                        <div class="card-value" style="font-size:21px">Active</div>
+                        <div class="card-note">Your employee account</div>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-head"><h3>Quick Overview</h3></div>
+                    <p class="notice">A centralized system to manage employee attendance,
+leave requests, expense claims, and workforce records efficiently.<br><br>
+<strong>Smart Tracking | Easy Management | Better Productivity</strong></p>
+                </div>
+            </section>
+
+            <section id="profile" class="page-section hidden">
+                <div class="section-header">
+                    <h2>My Profile</h2>
+                    <p>View and update your personal account information.</p>
+                </div>
+                <div class="dashboard-card">
+                    <h3>Personal Information</h3>
+                    <form id="profileForm" onsubmit="updateMyProfile(event)">
+                        <div class="form-grid">
+                            <div class="form-group"><label>Employee ID</label><input type="text" id="profileEmployeeId" disabled></div>
+                            <div class="form-group"><label>Username</label><input type="text" id="profileUsername" minlength="3" maxlength="50" required></div>
+                            <div class="form-group"><label>Full Name</label><input type="text" id="profileName" maxlength="100" required></div>
+                            <div class="form-group"><label>Email</label><input type="email" id="profileEmail" maxlength="150"></div>
+                            <div class="form-group"><label>Phone</label><input type="text" id="profilePhone" maxlength="20"></div>
+                            <div class="form-group"><label>Department</label><input type="text" id="profileDepartment"></div>
+                            <div class="form-group"><label>Designation</label><input type="text" id="profileDesignation"></div>
+                            <div class="form-group"><label>Account Role</label><input type="text" id="profileRole" disabled></div>
+                        </div>
+                        <button type="submit" id="profileSaveButton">Save Profile</button>
+                    </form>
+                </div>
+                <div class="dashboard-card">
+                    <h3>Change Password</h3>
+                    <form id="passwordForm" onsubmit="changeMyPassword(event)">
+                        <div class="form-grid">
+                            <div class="form-group"><label>Current Password</label><input type="password" id="currentPassword" autocomplete="current-password" required></div>
+                            <div class="form-group"><label>New Password</label><input type="password" id="newPassword" minlength="8" maxlength="72" autocomplete="new-password" required></div>
+                            <div class="form-group"><label>Confirm New Password</label><input type="password" id="confirmPassword" minlength="8" maxlength="72" autocomplete="new-password" required></div>
+                        </div>
+                        <button type="submit" id="passwordSaveButton">Change Password</button>
+                    </form>
+                    <small style="display:block;margin-top:8px;color:var(--text-muted)">Use at least 8 characters. You will need to log in again after changing your password.</small>
+                </div>
+                <div class="panel"><div class="notice" id="profileDetails">Loading profile...</div></div>
+            </section>
+
+            <section id="employees" class="hidden">
+                <div class="panel">
+                    <div class="panel-head">
+                        <h3>Employee Management</h3>
+                        <button class="btn" onclick="openEmployeeForm()">+ Add Employee</button>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead><tr><th>Employee ID</th><th>Name</th><th>Username</th><th>Department</th><th>Designation</th><th>Status</th><th>Actions</th></tr></thead>
+                            <tbody id="employeeTable"><tr><td colspan="7" class="empty">Loading employees...</td></tr></tbody>
+                        </table>
+                    </div>
+                    <div id="employeeMessage" class="message"></div>
+                </div>
+                <div class="panel hidden" id="employeeFormPanel">
+                    <div class="panel-head">
+                        <h3 id="employeeFormTitle">Add New Employee</h3>
+                        <button class="btn btn-light" onclick="closeEmployeeForm()">Close</button>
+                    </div>
+                    <form id="employeeForm">
+                        <div class="form-grid">
+                            <div><label>Employee ID *</label><input id="newEmployeeId" required></div>
+                            <div><label>Username *</label><input id="newUsername" required></div>
+                            <div><label>Full Name *</label><input id="newName" required></div>
+                            <div id="passwordField"><label>Initial Password *</label><input id="employeeInitialPassword" type="password" minlength="8" maxlength="72" autocomplete="new-password" required></div>
+                            <div><label>Email</label><input id="newEmail" type="email"></div>
+                            <div><label>Phone</label><input id="newPhone"></div>
+                            <div><label>Department</label><input id="newDepartment"></div>
+                            <div><label>Designation</label><input id="newDesignation"></div>
+                        </div>
+                        <div id="formMessage" class="message"></div>
+                        <div class="form-actions">
+                            <button class="btn" type="submit">Save Employee</button>
+                            <button class="btn btn-light" type="button" onclick="closeEmployeeForm()">Cancel</button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            <section id="attendance" class="hidden">
+                <div class="welcome"><h1>Attendance Management</h1><p>Record your working hours and view attendance history.</p></div>
+                <div class="cards">
+                    <div class="card"><div class="card-label">Today's Working Hours</div><div class="card-value" id="todayHours">0h 00m</div></div>
+                    <div class="card"><div class="card-label">Attendance Status</div><div class="card-value" id="attendanceStatus" style="font-size:21px">Not Checked In</div></div>
+                    <div class="card"><div class="card-label">Today's Sessions</div><div class="card-value" id="sessionCount">0</div></div>
+                </div>
+                <div class="panel">
+                    <div class="panel-head"><h3>Attendance Action</h3></div>
+                    <p class="notice" id="attendanceMessage">Check in when you start working.</p>
+                    <div class="form-actions">
+                        <button class="btn" id="checkInBtn" onclick="checkIn()">Check In</button>
+                        <button class="btn btn-danger" id="checkOutBtn" onclick="checkOut()">Check Out</button>
+                        <button class="btn btn-light" onclick="loadTodayAttendance()">Refresh</button>
+                    </div>
+                </div>
+                <div class="panel">
+                    <div class="panel-head"><h3>Today's Attendance Sessions</h3></div>
+                    <div class="table-wrap"><table><thead><tr><th>Check In</th><th>Check Out</th><th>Duration</th><th>Closure</th><th>Status</th></tr></thead><tbody id="todayAttendanceTable"><tr><td colspan="5" class="empty">Loading...</td></tr></tbody></table></div>
+                </div>
+                <div class="panel">
+                    <div class="panel-head"><h3>Attendance History</h3></div>
+                    <div class="form-grid"><div><label>From Date</label><input type="date" id="historyFrom"></div><div><label>To Date</label><input type="date" id="historyTo"></div></div>
+                    <button class="btn" style="margin-top:12px" onclick="loadAttendanceHistory()">Search History</button>
+                    <div class="table-wrap" style="margin-top:20px"><table><thead><tr><th>Date</th><th>Check In</th><th>Check Out</th><th>Duration</th><th>Closure</th></tr></thead><tbody id="historyTable"><tr><td colspan="5" class="empty">Select a date range.</td></tr></tbody></table></div>
+                </div>
+                <div class="panel hidden" id="adminAttendancePanel">
+                    <div class="panel-head"><h3>Company Attendance Report</h3></div>
+                    <div class="form-grid"><div><label>From Date</label><input type="date" id="adminFrom"></div><div><label>To Date</label><input type="date" id="adminTo"></div></div>
+                    <div class="attendance-toolbar"><label>Employee<select id="adminAttendanceEmployee"><option value="ALL">All employees</option></select></label><label>Sort by<select id="adminAttendanceSort"><option value="NEWEST">Newest first</option><option value="OLDEST">Oldest first</option><option value="NAME">Employee name A–Z</option></select></label></div>
+                    <button class="btn" style="margin-top:12px" onclick="loadAdminAttendance()">View Company Report</button>
+                    <div class="table-wrap" style="margin-top:20px"><table><thead><tr><th>Employee ID</th><th>Employee Name</th><th>Date</th><th>Check In</th><th>Check Out</th><th>Duration</th><th>Closure</th><th>Check-In Location</th><th>Check-Out Location</th></tr></thead><tbody id="adminAttendanceTable"><tr><td colspan="9" class="empty">Select a date range.</td></tr></tbody></table></div>
+                </div>
+            </section>
+
+            <section id="leave" class="page-section hidden leave-page">
+                <div class="leave-hero panel">
+                    <div class="leave-hero-copy"><span class="leave-eyebrow">PEOPLE &amp; CULTURE</span><h2>Leave Management</h2><p id="leaveHeroSubtitle">Manage leave requests, track decisions and plan time away.</p></div>
+                    <div class="leave-hero-actions"><button class="leave-btn leave-btn-light" type="button" onclick="exportLeaveRequests()"><span>↓</span> Export CSV</button><button class="leave-btn leave-btn-primary" id="leaveRefreshBtn" type="button" onclick="loadLeaveSection()"><span>↻</span> Refresh</button></div>
+                </div>
+                <div class="leave-stats" id="leaveSummary">
+                    <div class="leave-stat"><span class="leave-stat-icon">▤</span><div><small>Total Requests</small><strong id="leaveTotalCount">—</strong><em>All submissions</em></div></div>
+                    <div class="leave-stat pending"><span class="leave-stat-icon">◷</span><div><small>Pending</small><strong id="leavePendingCount">—</strong><em>Awaiting decision</em></div></div>
+                    <div class="leave-stat approved"><span class="leave-stat-icon">✓</span><div><small>Approved</small><strong id="leaveApprovedCount">—</strong><em>Accepted requests</em></div></div>
+                    <div class="leave-stat rejected"><span class="leave-stat-icon">×</span><div><small>Rejected</small><strong id="leaveRejectedCount">—</strong><em>Declined requests</em></div></div>
+                </div>
+                <div class="panel leave-form-panel" id="leaveApplyPanel">
+                    <div class="leave-section-heading"><div><span class="leave-kicker">NEW APPLICATION</span><h3>Apply for Leave</h3><p style="color:var(--text-secondary);font-size:13px;margin-bottom:12px">Fill in the details below to send your request to the administrator.</p></div></div>
+                    <form id="leaveApplyForm" onsubmit="submitLeaveRequest(event)" class="leave-form-grid">
+                        <label class="leave-field">Leave Type<select id="leaveType" required onchange="updateLeaveDuration()"><option value="CASUAL">Casual Leave</option><option value="SICK">Sick Leave</option><option value="EARNED">Earned Leave</option><option value="OTHER">Other</option></select></label>
+                        <label class="leave-field">From Date<input id="leaveStartDate" type="date" required onchange="updateLeaveDuration()"></label>
+                        <label class="leave-field">To Date<input id="leaveEndDate" type="date" required onchange="updateLeaveDuration()"></label>
+                        <label class="leave-field" id="halfDayField" style="display:flex;flex-direction:row;align-items:center;gap:9px"><input id="leaveHalfDay" type="checkbox" style="width:16px;min-height:16px" onchange="updateLeaveDuration()"> Half-day Casual Leave</label>
+                        <div class="leave-duration"><small>REQUESTED DURATION</small><strong id="leaveDurationPreview">—</strong><span>Including start and end date</span></div>
+                        <label class="leave-field leave-reason-field">Reason<textarea id="leaveReason" rows="3" maxlength="1000" required placeholder="Briefly explain why you need leave..."></textarea><small class="leave-char-count"><span id="leaveReasonCount">0</span>/1000 characters</small></label>
+                        <div class="leave-form-footer"><div class="leave-form-hint">Casual Leave: half-day or up to <b>3 consecutive days</b> per request. All requests remain Pending until reviewed.</div><div class="leave-form-actions"><button class="leave-btn leave-btn-ghost" type="reset" onclick="setTimeout(updateLeaveDuration,0)">Clear form</button><button class="leave-btn leave-btn-primary" id="leaveSubmitBtn" type="submit">Submit Request <span>→</span></button></div><span class="leave-form-message" id="leaveFormMessage" aria-live="polite"></span></div>
+                    </form>
+                </div>
+                <div class="panel leave-list-panel">
+                    <div class="leave-list-top"><div class="leave-section-heading compact"><div><span class="leave-kicker">REQUEST OVERVIEW</span><h3 id="leaveListTitle">My Leave Requests</h3><p id="leaveListSubtitle" style="color:var(--text-secondary);font-size:13px">Review your submitted leave applications and their current status.</p></div></div><span class="leave-live-label"><i></i> Live records</span></div>
+                    <div class="leave-toolbar">
+                        <div class="leave-search-wrap"><span>⌕</span><input id="leaveSearch" type="search" placeholder="Search employee / reason…" oninput="renderLeaveRequests()"></div>
+                        <select id="leaveStatusFilter" onchange="renderLeaveRequests()"><option value="ALL">All Statuses</option><option value="PENDING">Pending</option><option value="APPROVED">Approved</option><option value="REJECTED">Rejected</option></select>
+                        <select id="leaveTypeFilter" onchange="renderLeaveRequests()"><option value="ALL">All Leave Types</option><option value="CASUAL">Casual</option><option value="SICK">Sick</option><option value="EARNED">Earned</option><option value="OTHER">Other</option></select>
+                        <input id="leaveFromFilter" type="date" title="Applied from" onchange="renderLeaveRequests()"><input id="leaveToFilter" type="date" title="Applied to" onchange="renderLeaveRequests()">
+                        <button class="leave-btn leave-btn-ghost leave-reset" type="button" onclick="resetLeaveFilters()">Reset filters</button>
+                    </div>
+                    <div class="leave-table-meta"><p id="leaveResultCount">Loading leave requests…</p><span>Use the filters to narrow the list</span></div>
+                    <div class="leave-table-wrap"><table class="data-table leave-table"><thead><tr id="leaveTableHead"><th>Leave Type</th><th>Duration</th><th>Reason</th><th>Applied On</th><th>Status</th><th>Admin Remarks</th></tr></thead><tbody id="leaveTableBody"><tr><td colspan="6">Loading leave requests…</td></tr></tbody></table></div>
+                </div>
+            </section>
+
+            <section id="expenses" class="page-section hidden">
+                <div class="section-header"><h2>Expense Management</h2><p>Submit and track your company expense claims.</p></div>
+                <div class="dashboard-card" id="employeeExpensePanel">
+                    <h3>Submit New Expense</h3>
+                    <form id="expenseForm" onsubmit="submitExpense(event)">
+                        <div class="form-grid">
+                            <div class="form-group"><label>Expense Title</label><input type="text" id="expenseTitle" maxlength="100" required placeholder="e.g. Client meeting travel"></div>
+                            <div class="form-group"><label>Category</label><select id="expenseCategory" required><option value="">Select category</option><option value="TRAVEL">Travel</option><option value="FOOD">Food</option><option value="ACCOMMODATION">Accommodation</option><option value="OFFICE_SUPPLIES">Office Supplies</option><option value="MOBILE_INTERNET">Mobile / Internet</option><option value="OTHER">Other</option></select></div>
+                            <div class="form-group"><label>Amount (₹)</label><input type="number" id="expenseAmount" min="0.01" step="0.01" required placeholder="Enter amount"></div>
+                            <div class="form-group"><label>Expense Date</label><input type="date" id="expenseDate" required></div>
+                            <div class="form-group full-width"><label>Description</label><textarea id="expenseDescription" maxlength="1000" placeholder="Enter expense details"></textarea></div>
+                            <div class="form-group full-width"><label>Upload Bill / Receipt</label><input type="file" id="expenseFile" accept=".pdf,.jpg,.jpeg,.png"><small style="color:var(--text-muted)">PDF, JPG, JPEG or PNG. Maximum 100 KB.</small></div>
+                        </div>
+                        <div class="form-actions"><button type="submit" id="expenseSubmitButton">Submit Expense</button><button type="button" id="expenseCancelButton" class="btn btn-light hidden" onclick="resetExpenseForm()">Cancel Edit</button></div>
+                    </form>
+                </div>
+                <div class="dashboard-card" id="myExpensePanel"><h3>My Expense History</h3><div id="myExpenseList"><p>Loading expense records...</p></div></div>
+                <div class="dashboard-card hidden" id="adminExpensePanel">
+                    <h3>Employee Expense Claims</h3>
+                    <div class="expense-filter-toolbar">
+                        <div class="expense-filter-field"><label for="adminExpenseFilterType">View expenses by</label><select id="adminExpenseFilterType" onchange="handleAdminExpenseFilterChange()"><option value="ALL">All employees</option><option value="ID">Employee ID</option><option value="NAME">Employee name</option></select></div>
+                        <div class="expense-filter-field" id="adminExpenseSearchWrap" style="display:none;"><label for="adminExpenseEmployeeSelect">Select employee</label><select id="adminExpenseEmployeeSelect" onchange="filterAdminExpenses()"><option value="">Select an employee</option></select></div>
+                        <div class="expense-filter-field"><label for="adminExpenseStatusFilter">Request status</label><select id="adminExpenseStatusFilter" onchange="filterAdminExpenses()"><option value="ALL">All requests</option><option value="PENDING">Pending approval</option><option value="APPROVED">Approved</option><option value="REJECTED">Rejected</option></select></div>
+                    </div>
+                    <p id="adminExpenseFilterSummary" class="expense-filter-summary"></p>
+                    <div id="adminExpenseTotals" class="admin-expense-totals" aria-live="polite"></div>
+                    <div id="adminExpenseList"><p>Loading expense claims...</p></div>
+                </div>
+            </section>
+        </div>
+    </main>
+</div>
+
+<script src="/js/theme-switcher.js"></script>
+<script>
+    /* Modern popup UI: non-blocking toasts and promise-based dialogs */
+    (() => {
+        const style = document.createElement('style');
+        style.textContent = `
+          #ca-toast-stack{position:fixed;top:22px;right:22px;z-index:10050;display:flex;flex-direction:column;gap:12px;width:min(390px,calc(100vw - 32px));pointer-events:none}
+          .ca-toast{pointer-events:auto;display:flex;align-items:flex-start;gap:12px;padding:15px 16px;border:1px solid rgba(255,255,255,.18);border-radius:16px;background:rgba(20,25,35,.88);color:#fff;box-shadow:0 18px 45px rgba(0,0,0,.24);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);animation:caToastIn .25s ease-out;font:500 14px/1.45 Inter,system-ui,sans-serif;overflow:hidden;position:relative}
+          .ca-toast:after{content:'';position:absolute;bottom:0;left:0;height:3px;background:var(--ca-toast-color,#60a5fa);animation:caToastProgress var(--ca-toast-duration,4.5s) linear forwards}
+          .ca-toast-icon{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--ca-toast-color,#60a5fa) 18%,transparent);color:var(--ca-toast-color,#60a5fa);font-weight:800;flex:none}
+          .ca-toast-body{flex:1;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}.ca-toast-close{border:0;background:transparent;color:rgba(255,255,255,.65);font-size:19px;line-height:1;cursor:pointer;padding:0 2px}
+          #ca-dialog-overlay{position:fixed;inset:0;z-index:10060;background:rgba(8,12,20,.55);backdrop-filter:blur(7px);display:none;align-items:center;justify-content:center;padding:20px}
+          #ca-dialog-overlay.ca-open{display:flex;animation:caFade .15s ease-out}.ca-dialog{width:min(440px,100%);border:1px solid rgba(255,255,255,.16);border-radius:24px;background:var(--card-bg, #fff);color:var(--text-color,#172033);box-shadow:0 28px 80px rgba(0,0,0,.32);padding:25px;animation:caDialogIn .2s ease-out;font-family:Inter,system-ui,sans-serif}
+          .ca-dialog-icon{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;background:rgba(59,130,246,.12);color:#3b82f6;font-size:23px;margin-bottom:14px}.ca-dialog-title{font-size:19px;font-weight:750;margin:0 0 8px}.ca-dialog-message{font-size:14px;line-height:1.6;opacity:.82;white-space:pre-wrap;margin:0 0 18px}.ca-dialog-input{width:100%;box-sizing:border-box;border:1px solid rgba(128,128,128,.3);border-radius:12px;padding:12px 14px;font:inherit;background:transparent;color:inherit;outline:none;margin:0 0 18px}.ca-dialog-input:focus{border-color:#3b82f6;box-shadow:0 0 0 3px rgba(59,130,246,.15)}.ca-dialog-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}.ca-dialog-btn{border:0;border-radius:12px;padding:11px 17px;font:600 14px Inter,system-ui,sans-serif;cursor:pointer;transition:transform .15s,filter .15s}.ca-dialog-btn:hover{transform:translateY(-1px);filter:brightness(1.04)}.ca-dialog-cancel{background:rgba(128,128,128,.14);color:inherit}.ca-dialog-ok{background:linear-gradient(135deg,#3b82f6,#6366f1);color:#fff}.ca-dialog-danger{background:linear-gradient(135deg,#ef4444,#dc2626);color:#fff}
+          @keyframes caToastIn{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:translateX(0)}}@keyframes caDialogIn{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}@keyframes caFade{from{opacity:0}to{opacity:1}}@keyframes caToastProgress{from{width:100%}to{width:0}}
+          @media(prefers-reduced-motion:reduce){.ca-toast,.ca-dialog,#ca-dialog-overlay{animation:none!important}}
+        `;
+        document.head.appendChild(style);
+        const toastStack = document.createElement('div'); toastStack.id = 'ca-toast-stack'; document.body.appendChild(toastStack);
+        const overlay = document.createElement('div'); overlay.id = 'ca-dialog-overlay'; overlay.innerHTML = `<div class="ca-dialog" role="dialog" aria-modal="true"><div class="ca-dialog-icon" id="ca-dialog-icon">✦</div><h3 class="ca-dialog-title" id="ca-dialog-title"></h3><p class="ca-dialog-message" id="ca-dialog-message"></p><input class="ca-dialog-input" id="ca-dialog-input" style="display:none"><div class="ca-dialog-actions" id="ca-dialog-actions"></div></div>`; document.body.appendChild(overlay);
+        const icons={success:'✓',error:'!',warning:'⚠',info:'i'}; const colors={success:'#34d399',error:'#fb7185',warning:'#fbbf24',info:'#60a5fa'};
+        window.showToast = (message,type='info',duration=4500) => { const toast=document.createElement('div');toast.className='ca-toast';toast.style.setProperty('--ca-toast-color',colors[type]||colors.info);toast.style.setProperty('--ca-toast-duration',duration+'ms');toast.innerHTML=`<div class="ca-toast-icon">${icons[type]||icons.info}</div><div class="ca-toast-body"></div><button class="ca-toast-close" aria-label="Dismiss">×</button>`;toast.querySelector('.ca-toast-body').textContent=String(message??'');toastStack.appendChild(toast);const remove=()=>{toast.style.opacity='0';toast.style.transform='translateX(16px)';setTimeout(()=>toast.remove(),180)};toast.querySelector('button').onclick=remove;setTimeout(remove,duration);return toast;};
+        window.alert = (message) => window.showToast(message, /success|updated|saved|submitted|approved|deleted|reset successfully/i.test(String(message))?'success':/fail|error|unable|invalid|cannot|not match/i.test(String(message))?'error':'info');
+        function dialog({title='Please confirm',message='',icon='✦',input=false,placeholder='',danger=false,okText='Continue',cancelText='Cancel'}={}){return new Promise(resolve=>{const inp=overlay.querySelector('#ca-dialog-input');overlay.querySelector('#ca-dialog-title').textContent=title;overlay.querySelector('#ca-dialog-message').textContent=message;overlay.querySelector('#ca-dialog-icon').textContent=icon;inp.style.display=input?'block':'none';inp.value='';inp.placeholder=placeholder;const actions=overlay.querySelector('#ca-dialog-actions');actions.innerHTML='';const cancel=document.createElement('button');cancel.className='ca-dialog-btn ca-dialog-cancel';cancel.textContent=cancelText;const ok=document.createElement('button');ok.className='ca-dialog-btn '+(danger?'ca-dialog-danger':'ca-dialog-ok');ok.textContent=okText;actions.append(cancel,ok);let settled=false;const finish=value=>{if(settled)return;settled=true;overlay.classList.remove('ca-open');document.removeEventListener('keydown',key);resolve(value)};const key=e=>{if(e.key==='Escape')finish(input?null:false);if(e.key==='Enter'&&input)finish(inp.value)};cancel.onclick=()=>finish(input?null:false);ok.onclick=()=>finish(input?inp.value:true);overlay.onclick=e=>{if(e.target===overlay)finish(input?null:false)};document.addEventListener('keydown',key);overlay.classList.add('ca-open');if(input)setTimeout(()=>inp.focus(),40);});}
+        window.showConfirm=(message,options={})=>dialog({title:options.title||'Are you sure?',message,icon:options.icon||'?',danger:options.danger||false,okText:options.okText||'Confirm',cancelText:options.cancelText||'Cancel'});
+        window.showPrompt=(message,options={})=>dialog({title:options.title||'Confirm action',message,icon:options.icon||'✎',input:true,placeholder:options.placeholder||'',danger:options.danger||false,okText:options.okText||'Submit',cancelText:'Cancel'});
+    })();
+
+
+
+
+		let currentUser = null;
+
+
+
+		let editingEmployeeId = null;
+
+	let editingExpenseId = null;
+
+	let expenseRecordsById = {};
+	let adminExpenseRecords = [];
+		let showOnlyMyPendingExpenses = false;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+		async function api(url, options = {}) {
+
+
+
+			const method = (options.method || "GET").toUpperCase();
+
+
+
+
+
+
+
+			const headers = {
+
+
+
+				...(options.headers || {})
+
+
+
+			};
+
+
+
+
+
+
+
+			if (!["GET", "HEAD", "OPTIONS", "TRACE"].includes(method)) {
+
+
+
+				const csrfResponse = await fetch("/api/auth/csrf", {
+
+
+
+					credentials: "same-origin"
+
+
+
+				});
+
+
+
+
+
+
+
+				if (!csrfResponse.ok) {
+
+
+
+					throw new Error("Unable to retrieve security token.");
+
+
+
+				}
+
+
+
+
+
+
+
+				const csrfData = await csrfResponse.json();
+
+
+
+				headers["X-XSRF-TOKEN"] = csrfData.token;
+
+
+
+			}
+
+
+
+
+
+
+
+			const response = await fetch(url, {
+
+
+
+				...options,
+
+
+
+				method,
+
+
+
+				credentials: "same-origin",
+
+
+
+				headers
+
+
+
+			});
+
+
+
+
+
+
+
+			if (response.status === 401) {
+
+
+
+				window.location.href = "/login.html";
+
+
+
+				throw new Error("Session expired. Please sign in again.");
+
+
+
+			}
+
+
+
+
+
+
+
+			let data = null;
+			if (response.status !== 204) {
+				const responseText = await response.text();
+				if (responseText) {
+					try { data = JSON.parse(responseText); }
+				catch (_) { data = { message: responseText }; }
+				if (typeof data === "string") data = { message: data };
+			}
+			}
+			if (!response.ok) {
+				throw new Error(data?.message || `Request failed (HTTP ${response.status}).`);
+			}
+			return data;
+
+
+
+		}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+		function formatDuration(minutes) {
+
+
+
+			const hours = Math.floor(minutes / 60);
+
+
+
+			const mins = minutes % 60;
+
+
+
+			return hours + "h " + String(mins).padStart(2, "0") + "m";
+
+
+
+		}
+
+
+
+
+
+
+
+		function formatTime(value) {
+
+
+
+			if (!value) return "—";
+
+
+
+
+
+
+
+			const date = new Date(value);
+
+
+
+
+
+
+
+			return date.toLocaleTimeString("en-IN", {
+
+
+
+				hour: "2-digit",
+
+
+
+				minute: "2-digit",
+
+
+
+				hour12: true,
+
+
+
+				timeZone: "Asia/Kolkata"
+
+
+
+			});
+
+
+
+		}
+
+
+
+
+
+
+
+		async function loadTodayAttendance() {
+
+
+
+			try {
+
+
+
+				const data = await api("/api/attendance/today");
+
+
+
+
+
+
+
+				document.getElementById("todayHours").textContent =
+
+
+
+					formatDuration(data.totalMinutes);
+
+
+
+
+
+
+
+				document.getElementById("sessionCount").textContent =
+
+
+
+					data.sessions.length;
+
+
+
+
+
+
+
+				document.getElementById("attendanceStatus").textContent =
+
+
+
+					data.currentlyWorking ? "Working" : "Not Checked In";
+
+
+
+
+
+
+
+				document.getElementById("checkInBtn").disabled =
+
+
+
+					data.currentlyWorking;
+
+
+
+
+
+
+
+				document.getElementById("checkOutBtn").disabled =
+
+
+
+					!data.currentlyWorking;
+
+
+
+
+
+
+
+				document.getElementById("attendanceMessage").textContent =
+
+
+
+					data.currentlyWorking
+
+
+
+						? "You are currently checked in. Check out when you finish working."
+
+
+
+						: "You are not currently checked in.";
+
+
+
+
+
+
+
+				const tbody =
+
+
+
+					document.getElementById("todayAttendanceTable");
+
+
+
+
+
+
+
+				if (!data.sessions.length) {
+
+
+
+					tbody.innerHTML =
+
+
+
+						'<tr><td colspan="5" class="empty">No attendance recorded today.</td></tr>';
+
+
+
+					return;
+
+
+
+				}
+
+
+
+
+
+
+
+				tbody.innerHTML = data.sessions.map(session => `
+
+
+
+            <tr>
+
+
+
+                <td>${formatTime(session.checkIn)}</td>
+
+
+
+                <td>${session.checkOut ? formatTime(session.checkOut) : "—"}</td>
+
+
+
+                <td>${formatDuration(
+
+
+
+					session.checkOut
+
+
+
+						? session.durationMinutes
+
+
+
+						: Math.max(0,
+
+
+
+							data.totalMinutes -
+
+
+
+							data.sessions
+
+
+
+								.filter(s => s.checkOut)
+
+
+
+								.reduce((sum, s) =>
+
+
+
+									sum + s.durationMinutes, 0))
+
+
+
+				)}</td>
+
+
+
+                <td>${escapeHtml(session.checkOutType)}</td>
+
+
+
+                <td>${escapeHtml(session.status)}</td>
+
+
+
+            </tr>
+
+
+
+        `).join("");
+
+
+
+
+
+
+
+			} catch (error) {
+
+
+
+				document.getElementById("attendanceMessage").textContent =
+
+
+
+					error.message;
+
+
+
+			}
+
+
+
+		}
+
+
+
+
+
+
+
+		async function checkIn() {
+
+
+
+			if (!await showConfirm("Check in now? If you allow location access, your location will be recorded. If you decline, check-in still works.", {title:"Check in", icon:"◷", okText:"Check in"})) return;
+
+
+
+
+
+
+
+			try {
+
+
+
+				const location = await captureAttendanceLocation();
+				const result = await api("/api/attendance/check-in", {
+					method: "POST",
+					headers: { "Content-Type": "application/json" },
+					body: JSON.stringify(location || {})
+				});
+
+
+
+
+
+
+
+				document.getElementById("attendanceMessage").textContent =
+
+
+
+					result.message;
+
+
+
+
+
+
+
+				await loadTodayAttendance();
+
+
+
+
+
+
+
+			} catch (error) {
+
+
+
+				document.getElementById("attendanceMessage").textContent =
+
+
+
+					error.message;
+
+
+
+			}
+
+
+
+		}
+
+
+
+
+
+
+
+		async function checkOut() {
+
+
+
+			if (!await showConfirm("Check out now? If you allow location access, your location will be recorded. If you decline, check-out still works.", {title:"Check out", icon:"◷", okText:"Check out"})) return;
+
+
+
+
+
+
+
+			try {
+
+
+
+				const location = await captureAttendanceLocation();
+				const result = await api("/api/attendance/check-out", {
+					method: "POST",
+					headers: { "Content-Type": "application/json" },
+					body: JSON.stringify(location || {})
+				});
+
+
+
+
+
+
+
+				document.getElementById("attendanceMessage").textContent =
+
+
+
+					result.message;
+
+
+
+
+
+
+
+				await loadTodayAttendance();
+
+
+
+
+
+
+
+			} catch (error) {
+
+
+
+				document.getElementById("attendanceMessage").textContent =
+
+
+
+					error.message;
+
+
+
+			}
+
+
+
+		}
+
+
+
+
+
+
+
+		async function loadAttendanceHistory() {
+
+
+
+			const from = document.getElementById("historyFrom").value;
+
+
+
+			const to = document.getElementById("historyTo").value;
+
+
+
+
+
+
+
+			if (!from || !to) {
+
+
+
+				alert("Please select both dates.");
+
+
+
+				return;
+
+
+
+			}
+
+
+
+
+
+
+
+			try {
+
+
+
+				const records = await api(
+
+
+
+					"/api/attendance/history?from=" +
+
+
+
+					encodeURIComponent(from) +
+
+
+
+					"&to=" + encodeURIComponent(to)
+
+
+
+				);
+
+
+
+
+
+
+
+				const tbody = document.getElementById("historyTable");
+
+
+
+
+
+
+
+				if (!records.length) {
+
+
+
+					tbody.innerHTML =
+
+
+
+						'<tr><td colspan="5" class="empty">No attendance records found.</td></tr>';
+
+
+
+					return;
+
+
+
+				}
+
+
+
+
+
+
+
+				tbody.innerHTML = records.map(record => `
+
+
+
+            <tr>
+
+
+
+                <td>${escapeHtml(record.date)}</td>
+
+
+
+                <td>${formatTime(record.checkIn)}</td>
+
+
+
+                <td>${record.checkOut ? formatTime(record.checkOut) : "—"}</td>
+
+
+
+                <td>${formatDuration(record.durationMinutes)}</td>
+
+
+
+                <td>${escapeHtml(record.checkOutType)}</td>
+
+
+
+            </tr>
+
+
+
+        `).join("");
+
+
+
+
+
+
+
+			} catch (error) {
+
+
+
+				alert(error.message);
+
+
+
+			}
+
+
+
+		}
+
+
+
+
+
+
+
+
+		function captureAttendanceLocation() {
+			return new Promise(resolve => {
+				if (!navigator.geolocation) return resolve(null);
+				navigator.geolocation.getCurrentPosition(
+					position => resolve({ latitude: position.coords.latitude, longitude: position.coords.longitude, accuracy: position.coords.accuracy }),
+					() => resolve(null),
+					{ enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
+				);
+			});
+		}
+
+		function locationLabelText(label) {
+			return ({ OFFICE: 'Office', REMOTE: 'Remote', LOCATION_CAPTURED: 'Location captured', LOCATION_UNAVAILABLE: 'Location unavailable' })[label] || 'Location unavailable';
+		}
+		function locationBadgeStyle(label) {
+			const styles = { OFFICE: 'background:#dcfce7;color:#166534', REMOTE: 'background:#dbeafe;color:#1d4ed8', LOCATION_CAPTURED: 'background:#f3f4f6;color:#374151', LOCATION_UNAVAILABLE: 'background:#fef3c7;color:#92400e' };
+			return styles[label] || styles.LOCATION_UNAVAILABLE;
+		}
+		function attendanceLocationButton(record, eventType) {
+			const prefix = eventType === 'IN' ? 'checkIn' : 'checkOut';
+			if (eventType === 'OUT' && !record.checkOut) return '—';
+			const label = record[prefix + 'LocationLabel'] || (record[prefix + 'Latitude'] != null && record[prefix + 'Longitude'] != null ? 'LOCATION_CAPTURED' : 'LOCATION_UNAVAILABLE');
+			const icon = label === 'OFFICE' ? '📍' : label === 'REMOTE' ? '🏠' : label === 'LOCATION_CAPTURED' ? '🗺️' : '⚠️';
+			return `<button type="button" class="attendance-location-chip" style="${locationBadgeStyle(label)}" onclick="openAttendanceLocationDetailsById(${Number(record.id)}, '${eventType}')" title="View location and device details">${icon} ${escapeHtml(locationLabelText(label))} <span aria-hidden="true">ⓘ</span></button>`;
+		}
+		function openAttendanceLocationDetailsById(id, eventType) {
+			const record = (window.displayedAdminAttendanceRecords || window.adminAttendanceRecords || []).find(r => Number(r.id) === Number(id));
+			if (record) openAttendanceLocationDetails(record, eventType);
+		}
+		function openAttendanceLocationDetails(record, eventType) {
+			const prefix = eventType === 'IN' ? 'checkIn' : 'checkOut';
+			const lat = record[prefix + 'Latitude'], lon = record[prefix + 'Longitude'];
+			const hasCoords = Number.isFinite(Number(lat)) && Number.isFinite(Number(lon)) && lat !== null && lon !== null;
+			const label = record[prefix + 'LocationLabel'] || (hasCoords ? 'LOCATION_CAPTURED' : 'LOCATION_UNAVAILABLE');
+			const device = record[prefix + 'Device'] || 'Unknown';
+			const os = record[prefix + 'Os'] || 'Unknown';
+			const browser = record[prefix + 'Browser'] || 'Unknown';
+			const ip = record[prefix + 'Ip'] || 'Not recorded';
+			const accuracy = record[prefix + 'Accuracy'];
+			const mapUrl = hasCoords ? `https://www.google.com/maps?q=${encodeURIComponent(lat)},${encodeURIComponent(lon)}` : '';
+			const overlay = document.createElement('div'); overlay.className = 'attendance-detail-overlay';
+			overlay.innerHTML = `<div class="attendance-detail-card" role="dialog" aria-modal="true" aria-label="Attendance event details"><button class="attendance-detail-close" type="button" aria-label="Close">×</button><div class="attendance-detail-title">${eventType === 'IN' ? 'Check-In' : 'Check-Out'} Details</div><div class="attendance-detail-subtitle">${escapeHtml(record.employeeName || record.employeeId || '')} · ${escapeHtml(record.date || '')}</div><div class="attendance-detail-badge" style="${locationBadgeStyle(label)}">${escapeHtml(locationLabelText(label))}</div><div class="attendance-detail-grid"><div><small>Device</small><strong>${escapeHtml(device)}</strong></div><div><small>Operating system</small><strong>${escapeHtml(os)}</strong></div><div><small>Browser</small><strong>${escapeHtml(browser)}</strong></div><div><small>IP address · Admin audit</small><strong>${escapeHtml(ip)}</strong></div><div><small>GPS coordinates</small><strong>${hasCoords ? `${Number(lat).toFixed(6)}, ${Number(lon).toFixed(6)}` : 'Not captured'}</strong></div><div><small>GPS accuracy</small><strong>${accuracy != null ? `${Math.round(Number(accuracy))} m` : 'Not available'}</strong></div></div>${hasCoords ? `<a class="attendance-map-link" href="${mapUrl}" target="_blank" rel="noopener noreferrer">Open location in Google Maps ↗</a>` : '<div class="attendance-location-note">GPS location was not captured. Attendance was still recorded successfully.</div>'}</div>`;
+			overlay.addEventListener('click', e => { if (e.target === overlay) overlay.remove(); });
+			overlay.querySelector('.attendance-detail-close').addEventListener('click', () => overlay.remove());
+			document.body.appendChild(overlay);
+		}
+
+		async function loadAdminAttendance() {
+
+
+
+			const from = document.getElementById("adminFrom").value;
+
+
+
+			const to = document.getElementById("adminTo").value;
+
+
+
+
+
+
+
+			if (!from || !to) {
+
+
+
+				alert("Please select both dates.");
+
+
+
+				return;
+
+
+
+			}
+
+
+
+
+
+
+
+			try {
+
+
+
+				const records = await api(
+
+
+
+					"/api/attendance/admin/reports?from=" +
+
+
+
+					encodeURIComponent(from) +
+
+
+
+					"&to=" + encodeURIComponent(to)
+
+
+
+				);
+
+
+
+
+
+
+
+				const tbody = document.getElementById("adminAttendanceTable");
+                window.adminAttendanceRecords = Array.isArray(records) ? records : [];
+                populateAdminAttendanceEmployees(window.adminAttendanceRecords);
+
+
+
+
+
+
+
+                const reportRecords = getFilteredAdminAttendanceRecords();
+                window.displayedAdminAttendanceRecords = reportRecords;
+                window.showPresentEmployeesOnly = false;
+
+				if (!reportRecords.length) {
+
+
+
+					tbody.innerHTML =
+
+
+
+						'<tr><td colspan="9" class="empty">No company attendance records found.</td></tr>';
+
+
+
+					return;
+
+
+
+				}
+
+
+
+
+
+
+
+				tbody.innerHTML = reportRecords.map(record => `
+
+
+
+            <tr>
+
+
+
+                <td>${escapeHtml(record.employeeId)}</td>
+
+
+
+                <td>${escapeHtml(record.employeeName)}</td>
+
+
+
+                <td>${escapeHtml(record.date)}</td>
+
+
+
+                <td>${formatTime(record.checkIn)}</td>
+
+
+
+                <td>${record.checkOut ? formatTime(record.checkOut) : "—"}</td>
+
+
+
+                <td>${formatDuration(record.durationMinutes)}</td>
+
+
+
+                <td>${escapeHtml(record.checkOutType)}</td>
+                <td>${attendanceLocationButton(record, 'IN')}</td>
+                <td>${attendanceLocationButton(record, 'OUT')}</td>
+
+
+
+            </tr>
+
+
+
+        `).join("");
+
+
+
+
+
+
+
+			} catch (error) {
+
+
+
+				alert(error.message);
+
+
+
+			}
+
+
+
+		}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        function populateAdminAttendanceEmployees(records) {
+            const select = document.getElementById('adminAttendanceEmployee');
+            if (!select) return;
+            const previous = select.value || 'ALL';
+            const people = [...new Map(records.filter(r => r.employeeId).map(r => [r.employeeId, r.employeeName || r.employeeId])).entries()].sort((a,b) => a[1].localeCompare(b[1]));
+            select.innerHTML = '<option value="ALL">All employees</option>' + people.map(([id,name]) => `<option value="${escapeHtml(id)}">${escapeHtml(name)} (${escapeHtml(id)})</option>`).join('');
+            if ([...select.options].some(o => o.value === previous)) select.value = previous;
+        }
+        function getFilteredAdminAttendanceRecords() {
+            let rows = [...(window.adminAttendanceRecords || [])];
+            const employee = document.getElementById('adminAttendanceEmployee')?.value || 'ALL';
+            const sort = document.getElementById('adminAttendanceSort')?.value || 'NEWEST';
+            if (employee !== 'ALL') rows = rows.filter(r => String(r.employeeId) === employee);
+            if (window.showPresentEmployeesOnly) rows = rows.filter(r => r && r.employeeId && r.checkIn);
+            rows.sort((a,b) => sort === 'NAME' ? String(a.employeeName).localeCompare(String(b.employeeName)) : sort === 'OLDEST' ? String(a.checkIn).localeCompare(String(b.checkIn)) : String(b.checkIn).localeCompare(String(a.checkIn)));
+            return rows;
+        }
+        document.addEventListener('change', event => {
+            if (event.target?.id === 'adminAttendanceEmployee' || event.target?.id === 'adminAttendanceSort') {
+                const rows = getFilteredAdminAttendanceRecords();
+                window.displayedAdminAttendanceRecords = rows;
+                const tbody = document.getElementById('adminAttendanceTable');
+                if (!tbody) return;
+                tbody.innerHTML = rows.length ? rows.map(record => `<tr><td>${escapeHtml(record.employeeId)}</td><td>${escapeHtml(record.employeeName)}</td><td>${escapeHtml(record.date)}</td><td>${formatTime(record.checkIn)}</td><td>${record.checkOut ? formatTime(record.checkOut) : '—'}</td><td>${formatDuration(record.durationMinutes)}</td><td>${escapeHtml(record.checkOutType || '—')}</td><td>${attendanceLocationButton(record, 'IN')}</td><td>${attendanceLocationButton(record, 'OUT')}</td></tr>`).join('') : '<tr><td colspan="9" class="empty">No attendance records match this employee.</td></tr>';
+            }
+        });
+
+		// ================= EXPENSE MANAGEMENT =================
+
+
+
+
+
+
+
+		function escapeExpenseHTML(value) {
+
+
+
+			return String(value ?? "").replace(/[&<>"']/g, character => ({
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#39;"
+            })[character]);
+
+
+
+		}
+
+
+
+
+
+
+
+		// CSRF-aware request helper for expense APIs.
+
+
+
+		// Do not set Content-Type for FormData: the browser sets its boundary.
+
+
+
+		async function expenseRequest(url, options = {}) {
+
+
+
+			const method = (options.method || "GET").toUpperCase();
+
+
+
+			const headers = new Headers(options.headers || {});
+
+
+
+
+
+
+
+			if (!["GET", "HEAD", "OPTIONS"].includes(method)) {
+
+
+
+				const csrfResponse = await fetch("/api/auth/csrf", {
+
+
+
+					credentials: "same-origin"
+
+
+
+				});
+
+
+
+
+
+
+
+				if (!csrfResponse.ok) {
+
+
+
+					throw new Error("Unable to obtain the security token. Please refresh and log in again.");
+
+
+
+				}
+
+
+
+
+
+
+
+				const csrfData = await csrfResponse.json();
+
+
+
+				if (!csrfData.token) {
+
+
+
+					throw new Error("Security token was not returned by the server.");
+
+
+
+				}
+
+
+
+
+
+
+
+				headers.set("X-XSRF-TOKEN", csrfData.token);
+
+
+
+			}
+
+
+
+
+
+
+
+			const response = await fetch(url, {
+
+
+
+				...options,
+
+
+
+				method,
+
+
+
+				headers,
+
+
+
+				credentials: "same-origin"
+
+
+
+			});
+
+
+
+
+
+
+
+			const contentType = response.headers.get("content-type") || "";
+
+
+
+
+
+
+
+			if (!response.ok) {
+
+
+
+				let message = "Request failed.";
+
+
+
+				if (contentType.includes("application/json")) {
+
+
+
+					const data = await response.json();
+
+
+
+					message = data.message || message;
+
+
+
+				} else {
+
+
+
+					message = await response.text() || message;
+
+
+
+				}
+
+
+
+				throw new Error(message);
+
+
+
+			}
+
+
+
+
+
+
+
+			if (response.status === 204) return null;
+
+
+
+
+
+
+
+			if (contentType.includes("application/json")) {
+
+
+
+				return response.json();
+
+
+
+			}
+
+
+
+
+
+
+
+			return response;
+
+
+
+		}
+
+
+
+
+
+
+
+		async function submitExpense(event) {
+
+        event.preventDefault();
+
+
+
+        const file = document.getElementById("expenseFile").files[0];
+
+        const isEditing = editingExpenseId !== null;
+
+
+
+        if (!isEditing && !file) {
+
+            alert("Please select a bill or receipt.");
+
+            return;
+
+        }
+
+
+
+        if (file) {
+
+            if (file.size > 100 * 1024) {
+
+                alert("The attachment must be 100 KB or smaller.");
+
+                return;
+
+            }
+
+            const allowedExtensions = ["pdf", "jpg", "jpeg", "png"];
+
+            const extension = file.name.split(".").pop().toLowerCase();
+
+            if (!allowedExtensions.includes(extension)) {
+
+                alert("Only PDF, JPG, JPEG and PNG files are allowed.");
+
+                return;
+
+            }
+
+        }
+
+
+
+        const formData = new FormData();
+
+        formData.append("title", document.getElementById("expenseTitle").value.trim());
+
+        formData.append("category", document.getElementById("expenseCategory").value);
+
+        formData.append("amount", document.getElementById("expenseAmount").value);
+
+        formData.append("expenseDate", document.getElementById("expenseDate").value);
+
+        formData.append("description", document.getElementById("expenseDescription").value.trim());
+
+        if (file) formData.append("file", file);
+
+
+
+        const button = document.getElementById("expenseSubmitButton");
+
+        button.disabled = true;
+
+        button.textContent = isEditing ? "Saving Changes..." : "Submitting...";
+
+
+
+        try {
+
+            const url = isEditing ? `/api/expenses/${editingExpenseId}/edit` : "/api/expenses";
+
+            await expenseRequest(url, { method: "POST", body: formData });
+
+
+
+            alert(isEditing ? "Expense claim updated successfully." : "Expense claim submitted successfully.");
+
+            resetExpenseForm();
+
+            await loadMyExpenses();
+
+        } catch (error) {
+
+            alert(error.message || (isEditing ? "Unable to update expense." : "Unable to submit expense."));
+
+        } finally {
+
+            button.disabled = false;
+
+            button.textContent = editingExpenseId !== null ? "Save Changes" : "Submit Expense";
+
+        }
+
+    }
+
+
+
+    function resetExpenseForm() {
+
+        document.getElementById("expenseForm").reset();
+
+        editingExpenseId = null;
+
+        const heading = document.querySelector("#employeeExpensePanel h3");
+
+        if (heading) heading.textContent = "Submit New Expense";
+
+        document.getElementById("expenseSubmitButton").textContent = "Submit Expense";
+
+        document.getElementById("expenseCancelButton")?.classList.add("hidden");
+
+    }
+
+
+
+    function editExpense(id) {
+
+        const expense = expenseRecordsById[id];
+
+        if (!expense || expense.status !== "PENDING") {
+
+            alert("Only your pending expense claims can be edited.");
+
+            return;
+
+        }
+
+
+
+        editingExpenseId = expense.id;
+
+        document.getElementById("expenseTitle").value = expense.title || "";
+
+        document.getElementById("expenseCategory").value = expense.category || "";
+
+        document.getElementById("expenseAmount").value = expense.amount || "";
+
+        document.getElementById("expenseDate").value = expense.expenseDate || "";
+
+        document.getElementById("expenseDescription").value = expense.description || "";
+
+        document.getElementById("expenseFile").value = "";
+
+
+
+        const heading = document.querySelector("#employeeExpensePanel h3");
+
+        if (heading) heading.textContent = "Edit Expense Claim";
+
+        document.getElementById("expenseSubmitButton").textContent = "Save Changes";
+
+        document.getElementById("expenseCancelButton").classList.remove("hidden");
+
+        document.getElementById("employeeExpensePanel").scrollIntoView({ behavior: "smooth", block: "start" });
+
+    }
+
+
+
+    async function deleteExpense(id) {
+
+        if (!await showConfirm("Delete this pending expense claim? This action cannot be undone.", {title:"Delete expense claim", icon:"⚠", danger:true, okText:"Delete"})) return;
+
+
+
+        try {
+
+            await expenseRequest(`/api/expenses/${id}`, { method: "DELETE" });
+
+            alert("Expense claim deleted successfully.");
+
+            await loadMyExpenses();
+
+        } catch (error) {
+
+            alert(error.message || "Unable to delete expense.");
+
+        }
+
+    }
+
+
+
+    function renderExpenseCard(expense, adminView = false) {
+
+        const status = escapeExpenseHTML(expense.status);
+
+        const attachment = expense.attachmentUrl
+
+            ? `<a href="${escapeExpenseHTML(expense.attachmentUrl)}" target="_blank" rel="noopener">Download bill</a>`
+
+            : "No attachment";
+
+
+
+        const employeeActions = !adminView && expense.status === "PENDING"
+
+            ? `<div class="expense-actions">
+
+                    <button type="button" class="expense-edit-btn" onclick="editExpense(${Number(expense.id)})">Edit</button>
+
+                    <button type="button" class="expense-delete-btn" onclick="deleteExpense(${Number(expense.id)})">Delete</button>
+
+               </div>`
+
+            : "";
+
+
+
+        const reviewControls = adminView && expense.status === "PENDING"
+
+            ? `<div class="expense-review">
+
+                    <input type="text" id="expenseRemarks${Number(expense.id)}" maxlength="1000"
+
+                        placeholder="Remarks (required for rejection)">
+
+                    <button type="button" class="expense-approve-btn" onclick="reviewExpense(${Number(expense.id)}, 'APPROVED')">Approve</button>
+
+                    <button type="button" class="expense-reject-btn" onclick="reviewExpense(${Number(expense.id)}, 'REJECTED')">Reject</button>
+
+               </div>`
+
+            : "";
+
+
+
+        return `<div class="expense-record">
+
+            <h4>${escapeExpenseHTML(expense.title)}</h4>
+
+            <p><strong>Employee:</strong> ${escapeExpenseHTML(expense.employeeName || "My claim")}
+
+                (${escapeExpenseHTML(expense.employeeId || "")})</p>
+
+            <p><strong>Category:</strong> ${escapeExpenseHTML(expense.category)}</p>
+
+            <p><strong>Amount:</strong> ₹${escapeExpenseHTML(expense.amount)}</p>
+
+            <p><strong>Date:</strong> ${escapeExpenseHTML(expense.expenseDate)}</p>
+
+            <p><strong>Description:</strong> ${escapeExpenseHTML(expense.description || "-")}</p>
+
+            <p><strong>Status:</strong> ${status}</p>
+
+            <p><strong>Admin remarks:</strong> ${escapeExpenseHTML(expense.adminRemarks || "-")}</p>
+
+            <p>${attachment}</p>
+
+            ${employeeActions}
+
+            ${reviewControls}
+
+        </div>`;
+
+    }
+
+
+
+    async function loadMyExpenses() {
+
+
+
+			const container = document.getElementById("myExpenseList");
+
+
+
+			if (!container) return;
+
+
+
+
+
+
+
+			container.innerHTML = "<p>Loading your expense history...</p>";
+
+
+
+
+
+
+
+			try {
+
+
+
+				const expenses = await expenseRequest("/api/expenses/my");
+
+			expenseRecordsById = Object.fromEntries(expenses.map(item => [item.id, item]));
+
+
+
+
+
+
+
+                const visibleExpenses = showOnlyMyPendingExpenses
+                    ? expenses.filter(item => String(item.status || "").toUpperCase() === "PENDING")
+                    : expenses;
+                container.innerHTML = visibleExpenses.length
+                    ? visibleExpenses.map(item => renderExpenseCard(item)).join("")
+                    : (showOnlyMyPendingExpenses
+                        ? "<p>You have no pending expense requests. Your requests may already have been reviewed.</p>"
+                        : "<p>You have not submitted any expense claims yet.</p>");
+
+
+
+
+
+
+
+			} catch (error) {
+
+
+
+				container.innerHTML =
+
+
+
+					`<p>${escapeExpenseHTML(error.message)}</p>`;
+
+
+
+			}
+
+
+
+		}
+
+
+
+
+
+
+
+		function populateAdminExpenseEmployeeOptions(employees) {
+            const select = document.getElementById("adminExpenseEmployeeSelect");
+            if (!select) return;
+            const type = document.getElementById("adminExpenseFilterType")?.value || "ALL";
+            const previousValue = select.value;
+            const unique = new Map();
+            (Array.isArray(employees) ? employees : []).forEach(employee => {
+                const employeeId = String(employee.employeeId || "").trim();
+                if (!employeeId) return;
+                unique.set(employeeId, {
+                    employeeId,
+                    name: String(employee.name || employee.employeeName || "").trim() || employeeId
+                });
+            });
+            // Include employees found in expense records as a fallback, while the employee API
+            // ensures newly added employees are also available even before their first claim.
+            adminExpenseRecords.forEach(expense => {
+                const employeeId = String(expense.employeeId || "").trim();
+                if (!employeeId || unique.has(employeeId)) return;
+                unique.set(employeeId, {
+                    employeeId,
+                    name: String(expense.employeeName || "").trim() || employeeId
+                });
+            });
+            const options = Array.from(unique.values()).sort((a, b) =>
+                (type === "ID" ? a.employeeId.localeCompare(b.employeeId) : a.name.localeCompare(b.name))
+            );
+            select.innerHTML = '<option value="">Select an employee</option>' + options.map(employee => {
+                const label = type === "ID"
+                    ? `${employee.employeeId} — ${employee.name}`
+                    : `${employee.name} — ${employee.employeeId}`;
+                return `<option value="${escapeExpenseHTML(employee.employeeId)}">${escapeExpenseHTML(label)}</option>`;
+            }).join("");
+            if (options.some(employee => employee.employeeId === previousValue)) select.value = previousValue;
+        }
+
+        function handleAdminExpenseFilterChange() {
+            const type = document.getElementById("adminExpenseFilterType")?.value || "ALL";
+            const searchWrap = document.getElementById("adminExpenseSearchWrap");
+            const select = document.getElementById("adminExpenseEmployeeSelect");
+            if (searchWrap) searchWrap.style.display = type === "ALL" ? "none" : "flex";
+            populateAdminExpenseEmployeeOptions(window.adminExpenseEmployees || []);
+            if (select && type === "ALL") select.value = "";
+            filterAdminExpenses();
+        }
+
+        function filterAdminExpenses() {
+            const container = document.getElementById("adminExpenseList");
+            if (!container) return;
+            const type = document.getElementById("adminExpenseFilterType")?.value || "ALL";
+            const selectedEmployeeId = document.getElementById("adminExpenseEmployeeSelect")?.value || "";
+            const statusFilter = document.getElementById("adminExpenseStatusFilter")?.value || "ALL";
+            const filtered = adminExpenseRecords.filter(expense => {
+                const employeeMatches = (type === "ID" || type === "NAME")
+                    ? selectedEmployeeId && String(expense.employeeId || "") === selectedEmployeeId
+                    : true;
+                const statusMatches = statusFilter === "ALL" || String(expense.status || "").toUpperCase() === statusFilter;
+                return employeeMatches && statusMatches;
+            });
+            const summary = document.getElementById("adminExpenseFilterSummary");
+            if (summary) summary.textContent = `Showing ${filtered.length} of ${adminExpenseRecords.length} expense claim(s)${statusFilter === "PENDING" ? " · Pending approval queue" : statusFilter !== "ALL" ? " · " + statusFilter.toLowerCase() : ""}`;
+
+            // Financial totals include APPROVED claims only. Pending/rejected claims remain
+            // visible in the claim list but are excluded from all totals.
+            const approvedFiltered = filtered.filter(item => String(item.status || "").toUpperCase() === "APPROVED");
+            const totalsContainer = document.getElementById("adminExpenseTotals");
+            if (totalsContainer) {
+                const amountOf = item => {
+                    const amount = Number(String(item.amount ?? 0).replace(/,/g, ""));
+                    return Number.isFinite(amount) ? amount : 0;
+                };
+                const money = amount => new Intl.NumberFormat("en-IN", {
+                    style: "currency", currency: "INR", maximumFractionDigits: 2
+                }).format(amount);
+                const employeeTotals = new Map();
+                approvedFiltered.forEach(item => {
+                    const employeeId = String(item.employeeId || "Unknown ID");
+                    const employeeName = String(item.employeeName || "Unknown employee");
+                    const key = employeeId + "::" + employeeName;
+                    if (!employeeTotals.has(key)) employeeTotals.set(key, {
+                        employeeId, employeeName, total: 0, count: 0
+                    });
+                    const record = employeeTotals.get(key);
+                    record.total += amountOf(item);
+                    record.count += 1;
+                });
+                const overallTotal = approvedFiltered.reduce((sum, item) => sum + amountOf(item), 0);
+                const rows = Array.from(employeeTotals.values()).sort((a, b) => a.employeeName.localeCompare(b.employeeName));
+                totalsContainer.innerHTML = `
+                    <div class="expense-total-overall">
+                        <span>Approved amount ${type === "ALL" ? "(all employees)" : "(selected employee)"}</span>
+                        <strong>${money(overallTotal)}</strong>
+                        <small>${approvedFiltered.length} approved claim(s)</small>
+                    </div>
+                    <div class="expense-total-heading">Employee-wise approved total</div>
+                    ${rows.length ? `<div class="expense-employee-total-list">${rows.map(row => `
+                        <div class="expense-employee-total">
+                            <div><strong>${escapeExpenseHTML(row.employeeName)}</strong>
+                                <small>Employee ID: ${escapeExpenseHTML(row.employeeId)} · ${row.count} approved claim(s)</small></div>
+                            <strong>${money(row.total)}</strong>
+                        </div>`).join("")}</div>` : `<p class="expense-total-empty">No approved expense claims to total.</p>`}
+                `;
+            }
+            container.innerHTML = filtered.length
+                ? filtered.map(item => renderExpenseCard(item, true)).join("")
+                : (adminExpenseRecords.length ? (type === "ALL" ? "<p>No employee expense claims found.</p>" : "<p>No expense claims found for this employee.</p>") : "<p>No employee expense claims found.</p>");
+        }
+
+        async function loadAdminExpenses() {
+
+
+
+			const container = document.getElementById("adminExpenseList");
+
+
+
+			if (!container) return;
+
+
+
+
+
+
+
+			container.innerHTML = "<p>Loading employee expense claims...</p>";
+
+
+
+
+
+
+
+			try {
+
+
+
+				const expenses = await expenseRequest("/api/expenses/admin/all");
+                adminExpenseRecords = Array.isArray(expenses) ? expenses : [];
+                window.adminExpenseEmployees = [];
+                try {
+                    const employees = await api("/api/admin/employees");
+                    window.adminExpenseEmployees = Array.isArray(employees) ? employees : [];
+                } catch (employeeLoadError) {
+                    console.warn("Could not load employee list for expense filters; using employees in expense records.", employeeLoadError);
+                }
+                const typeSelect = document.getElementById("adminExpenseFilterType");
+                if (typeSelect) typeSelect.value = "ALL";
+                const statusSelect = document.getElementById("adminExpenseStatusFilter");
+                if (statusSelect && !window.keepPendingExpenseFilter) statusSelect.value = "ALL";
+                const employeeSelect = document.getElementById("adminExpenseEmployeeSelect");
+                if (employeeSelect) employeeSelect.value = "";
+                handleAdminExpenseFilterChange();
+
+
+
+
+
+
+
+			} catch (error) {
+
+
+
+				container.innerHTML =
+
+
+
+					`<p>${escapeExpenseHTML(error.message)}</p>`;
+
+
+
+			}
+
+
+
+		}
+
+
+
+
+
+
+
+		async function reviewExpense(id, decision) {
+
+
+
+			const remarksInput = document.getElementById("expenseRemarks" + id);
+
+
+
+			const remarks = remarksInput ? remarksInput.value.trim() : "";
+
+
+
+
+
+
+
+			if (decision === "REJECTED" && !remarks) {
+
+
+
+				alert("Please enter a reason for rejecting this expense.");
+
+
+
+				return;
+
+
+
+			}
+
+
+
+
+
+
+
+			const confirmation = decision === "APPROVED"
+
+
+
+				? "Approve this expense claim?"
+
+
+
+				: "Reject this expense claim?";
+
+
+
+
+
+
+
+			if (!await showConfirm(confirmation, {title:"Review expense", icon:"₹", okText:"Continue"})) return;
+
+
+
+
+
+
+
+			try {
+
+
+
+				await expenseRequest(`/api/expenses/admin/${id}/review`, {
+
+
+
+					method: "PUT",
+
+
+
+					headers: {
+
+
+
+						"Content-Type": "application/json"
+
+
+
+					},
+
+
+
+					body: JSON.stringify({
+
+
+
+						decision: decision,
+
+
+
+						remarks: remarks
+
+
+
+					})
+
+
+
+				});
+
+
+
+
+
+
+
+				alert("Expense claim " + decision.toLowerCase() + " successfully.");
+
+
+
+				await loadAdminExpenses();
+
+
+
+
+
+
+
+			} catch (error) {
+
+
+
+				alert(error.message || "Unable to review expense.");
+
+
+
+			}
+
+
+
+		}
+
+
+
+
+
+
+
+		// Call this when the Expense section is opened.
+
+
+
+		async function loadExpenseSection() {
+
+
+
+			await loadMyExpenses();
+
+
+
+
+
+
+
+			const adminPanel = document.getElementById("adminExpensePanel");
+
+
+
+			if (adminPanel && !adminPanel.classList.contains("hidden")) {
+
+
+
+				await loadAdminExpenses();
+
+
+
+			}
+
+
+
+		}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+		// ================= PROFILE MANAGEMENT =================
+
+
+
+
+
+
+
+		async function loadMyProfile() {
+
+
+
+			try {
+
+
+
+				const profile = await api("/api/profile/me");
+
+
+
+
+
+
+
+				document.getElementById("profileEmployeeId").value =
+
+
+
+					profile.employeeId || "";
+
+
+
+
+
+
+
+				document.getElementById("profileUsername").value =
+
+
+
+					profile.username || "";
+
+
+
+
+
+
+
+				document.getElementById("profileName").value =
+
+
+
+					profile.name || "";
+
+
+
+
+
+
+
+				document.getElementById("profileEmail").value =
+
+
+
+					profile.email || "";
+
+
+
+
+
+
+
+				document.getElementById("profilePhone").value =
+
+
+
+					profile.phone || "";
+
+
+
+
+
+
+
+				document.getElementById("profileDepartment").value =
+
+
+
+					profile.department || "";
+
+
+
+
+
+
+
+				document.getElementById("profileDesignation").value =
+
+
+
+					profile.designation || "";
+
+
+
+
+
+
+
+				document.getElementById("profileRole").value =
+
+
+
+					profile.role || "";
+
+
+
+
+
+
+
+			} catch (error) {
+
+
+
+				alert(error.message || "Unable to load your profile.");
+
+
+
+			}
+
+
+
+		}
+
+
+
+
+
+
+
+		async function updateMyProfile(event) {
+
+
+
+			event.preventDefault();
+
+
+
+
+
+
+
+			const username = document.getElementById("profileUsername").value.trim();
+
+
+
+
+
+
+
+			const profileData = {
+
+
+
+				username: username,
+
+
+
+				name: document.getElementById("profileName").value.trim(),
+
+
+
+				email: document.getElementById("profileEmail").value.trim(),
+
+
+
+				phone: document.getElementById("profilePhone").value.trim(),
+
+
+
+				department: document.getElementById("profileDepartment").value.trim(),
+
+
+
+				designation: document.getElementById("profileDesignation").value.trim()
+
+
+
+			};
+
+
+
+
+
+
+
+			const button = document.getElementById("profileSaveButton");
+
+
+
+			button.disabled = true;
+
+
+
+
+
+
+
+			try {
+
+
+
+				await api("/api/profile/me", {
+
+
+
+					method: "PUT",
+
+
+
+					headers: {
+
+
+
+						"Content-Type": "application/json"
+
+
+
+					},
+
+
+
+					body: JSON.stringify(profileData)
+
+
+
+				});
+
+
+
+
+
+
+
+				alert("Profile updated successfully.");
+
+
+
+
+
+
+
+				// A username change can leave the current session authenticated
+
+
+
+				// with the old login name. Log out and sign in with the new username.
+
+
+
+				if (window.currentLoginName &&
+
+
+
+					username !== window.currentLoginName) {
+
+
+
+					alert("Your username changed. Please log in again using your new username.");
+
+
+
+					await api("/api/auth/logout", {method: "POST"});
+
+
+
+					window.location.href = "/login.html";
+
+
+
+					return;
+
+
+
+				}
+
+
+
+
+
+
+
+				await loadMyProfile();
+
+
+
+
+
+
+
+			} catch (error) {
+
+
+
+				alert(error.message || "Unable to update your profile.");
+
+
+
+			} finally {
+
+
+
+				button.disabled = false;
+
+
+
+			}
+
+
+
+		}
+
+
+
+
+
+
+
+		async function changeMyPassword(event) {
+
+
+
+			event.preventDefault();
+
+
+
+
+
+
+
+			const currentPassword =
+
+
+
+				document.getElementById("currentPassword").value;
+
+
+
+
+
+
+
+			const newPassword =
+
+
+
+				document.getElementById("newPassword").value;
+
+
+
+
+
+
+
+			const confirmPassword =
+
+
+
+				document.getElementById("confirmPassword").value;
+
+
+
+
+
+
+
+			if (newPassword.length < 8 || newPassword.length > 72) {
+
+
+
+				alert("New password must contain between 8 and 72 characters.");
+
+
+
+				return;
+
+
+
+			}
+
+
+
+
+
+
+
+			if (newPassword !== confirmPassword) {
+
+
+
+				alert("New password and confirmation do not match.");
+
+
+
+				return;
+
+
+
+			}
+
+
+
+
+
+
+
+			const button = document.getElementById("passwordSaveButton");
+
+
+
+			button.disabled = true;
+
+
+
+
+
+
+
+			try {
+
+
+
+				await api("/api/profile/change-password", {
+
+
+
+					method: "PUT",
+
+
+
+					headers: {
+
+
+
+						"Content-Type": "application/json"
+
+
+
+					},
+
+
+
+					body: JSON.stringify({
+
+
+
+						currentPassword: currentPassword,
+
+
+
+						newPassword: newPassword,
+
+
+
+						confirmPassword: confirmPassword
+
+
+
+					})
+
+
+
+				});
+
+
+
+
+
+
+
+				alert("Password changed successfully. Please log in again.");
+
+
+
+
+
+
+
+				// End the current authenticated session.
+
+
+
+				await api("/api/auth/logout", {method: "POST"});
+
+
+
+
+
+
+
+				window.location.href = "/login.html";
+
+
+
+
+
+
+
+			} catch (error) {
+
+
+
+				alert(error.message || "Unable to change password.");
+
+
+
+			} finally {
+
+
+
+				button.disabled = false;
+
+
+
+			}
+
+
+
+		}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    async function openPendingRequests() {
+        const isAdmin = currentUser && currentUser.role === "ADMIN";
+        showOnlyMyPendingExpenses = !isAdmin;
+        const navLink = document.querySelector('.nav a[onclick*="showSection(\'expenses\'"]');
+        showSection("expenses", navLink || null);
+        if (isAdmin) {
+            window.keepPendingExpenseFilter = true;
+            const statusSelect = document.getElementById("adminExpenseStatusFilter");
+            if (statusSelect) statusSelect.value = "PENDING";
+            // Ensure the queue is loaded, then apply the pending-only view.
+            await loadAdminExpenses();
+            const statusAfterLoad = document.getElementById("adminExpenseStatusFilter");
+            if (statusAfterLoad) statusAfterLoad.value = "PENDING";
+            filterAdminExpenses();
+            window.keepPendingExpenseFilter = false;
+            document.getElementById("adminExpensePanel")?.scrollIntoView({behavior:"smooth", block:"start"});
+        } else {
+            await loadMyExpenses();
+            document.getElementById("myExpensePanel")?.scrollIntoView({behavior:"smooth", block:"start"});
+        }
+    }
+
+    async function openEmployeesPresentToday() {
+        if (!currentUser || currentUser.role !== "ADMIN") {
+            alert("Only Admin can view company attendance.");
+            return;
+        }
+        const today = new Intl.DateTimeFormat("en-CA", {
+            timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit"
+        }).format(new Date());
+        const from = document.getElementById("adminFrom");
+        const to = document.getElementById("adminTo");
+        const panel = document.getElementById("adminAttendancePanel");
+        if (from) from.value = today;
+        if (to) to.value = today;
+        window.showPresentEmployeesOnly = true;
+        if (panel) panel.classList.remove("hidden");
+        const navLink = document.querySelector('.nav a[onclick*="attendance"]');
+        showSection("attendance", navLink || null);
+        if (panel) panel.classList.remove("hidden");
+        await loadAdminAttendance();
+        panel?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    async function loadDashboardHighlights(role) {
+        const today = (() => {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+        })();
+        const moneyCount = value => Number.isFinite(Number(value)) ? String(value) : "0";
+        if (role === "ADMIN") {
+            const attendanceNode = document.getElementById("adminAttendanceToday");
+            const pendingNode = document.getElementById("adminPendingRequests");
+            if (attendanceNode) attendanceNode.textContent = "…";
+            if (pendingNode) pendingNode.textContent = "…";
+            const results = await Promise.allSettled([
+                api(`/api/attendance/admin/reports?from=${encodeURIComponent(today)}&to=${encodeURIComponent(today)}`),
+                expenseRequest("/api/expenses/admin/all")
+            ]);
+            if (attendanceNode) {
+                if (results[0].status === "fulfilled" && Array.isArray(results[0].value)) {
+                    const presentIds = new Set(results[0].value.filter(r => r && r.employeeId && r.checkIn).map(r => String(r.employeeId)));
+                    attendanceNode.textContent = moneyCount(presentIds.size);
+                } else attendanceNode.textContent = "—";
+            }
+            if (pendingNode) {
+                if (results[1].status === "fulfilled" && Array.isArray(results[1].value)) {
+                    pendingNode.textContent = moneyCount(results[1].value.filter(e => String(e.status || "").toUpperCase() === "PENDING").length);
+                } else pendingNode.textContent = "—";
+            }
+        } else {
+            const attendanceNode = document.getElementById("employeeAttendanceToday");
+            const attendanceNote = document.getElementById("employeeAttendanceNote");
+            const pendingNode = document.getElementById("employeePendingRequests");
+            if (attendanceNode) attendanceNode.textContent = "…";
+            if (pendingNode) pendingNode.textContent = "…";
+            const results = await Promise.allSettled([
+                api("/api/attendance/today"),
+                expenseRequest("/api/expenses/my")
+            ]);
+            if (attendanceNode && results[0].status === "fulfilled") {
+                const data = results[0].value || {};
+                attendanceNode.textContent = data.currentlyWorking ? "Checked In" : ((data.sessions || []).length ? "Completed" : "Not Marked");
+                if (attendanceNote) attendanceNote.textContent = data.currentlyWorking ? "You are currently working" : `${(data.sessions || []).length} session(s) recorded today`;
+            } else if (attendanceNode) {
+                attendanceNode.textContent = "—";
+                if (attendanceNote) attendanceNote.textContent = "Attendance status unavailable";
+            }
+            if (pendingNode) {
+                if (results[1].status === "fulfilled" && Array.isArray(results[1].value)) {
+                    pendingNode.textContent = moneyCount(results[1].value.filter(e => String(e.status || "").toUpperCase() === "PENDING").length);
+                } else pendingNode.textContent = "—";
+            }
+        }
+    }
+
+		async function initializeDashboard() {
+
+
+
+			try {
+
+
+
+				const user = await api("/api/auth/me");
+
+
+
+				window.currentLoginName = user.username;
+
+
+
+				const summary = await api("/api/dashboard/summary");
+
+
+
+
+
+
+
+				currentUser = user;
+                // Keep both open dashboards synchronized with attendance and request decisions.
+                if (window.dashboardHighlightRefreshTimer) clearInterval(window.dashboardHighlightRefreshTimer);
+                window.dashboardHighlightRefreshTimer = setInterval(() => {
+                    if (document.visibilityState === "visible" && currentUser) {
+                        loadDashboardHighlights(currentUser.role);
+                    }
+                }, 20000);
+
+
+
+
+
+
+
+				document.getElementById("userName").textContent = user.name;
+
+
+
+				document.getElementById("userRole").textContent = user.role;
+
+
+
+				document.getElementById("avatar").textContent =
+
+
+
+					user.name.charAt(0).toUpperCase();
+
+
+
+				document.getElementById("welcomeText").textContent =
+
+
+
+					"Welcome, " + user.name + "!";
+
+
+
+
+
+
+
+				if (user.role === "ADMIN") {
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+					document.getElementById("employeeExpensePanel")
+
+
+
+						.classList.add("hidden");
+
+
+
+
+
+
+
+					document.getElementById("myExpensePanel")
+
+
+
+						.classList.add("hidden");
+
+
+
+
+
+
+
+					document.getElementById("adminExpensePanel")
+
+
+
+						.classList.remove("hidden");
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+					document.getElementById("adminAttendancePanel")
+
+
+
+						.classList.remove("hidden");
+
+
+
+
+
+
+
+					document.getElementById("adminCards").classList.remove("hidden");
+                    document.getElementById("employeeCards").classList.add("hidden");
+
+
+
+					document.getElementById("totalEmployees").textContent =
+
+
+
+						summary.totalEmployees;
+
+
+
+					document.getElementById("activeEmployees").textContent =
+
+
+
+						summary.activeEmployees;
+
+                    loadDashboardHighlights("ADMIN");
+					loadEmployees();
+
+
+
+				} else {
+
+
+
+
+
+
+
+
+
+
+
+					document.getElementById("employeeExpensePanel")
+
+
+
+						.classList.remove("hidden");
+
+
+
+
+
+
+
+					document.getElementById("myExpensePanel")
+
+
+
+						.classList.remove("hidden");
+
+
+
+
+
+
+
+					document.getElementById("adminExpensePanel")
+
+
+
+						.classList.add("hidden");
+
+
+
+
+
+
+
+
+
+
+
+					document.getElementById("adminCards").classList.add("hidden");
+                    document.getElementById("employeeCards").classList.remove("hidden");
+
+
+
+					document.getElementById("employeeMenu").classList.add("hidden");
+
+
+
+					document.getElementById("employeeId").textContent =
+
+
+
+						summary.employeeId;
+
+
+
+					document.getElementById("department").textContent =
+
+
+
+						summary.department || "Not assigned";
+
+
+
+					document.getElementById("designation").textContent =
+
+
+
+						summary.designation || "Not assigned";
+
+                    loadDashboardHighlights("EMPLOYEE");
+
+                    loadDashboardHighlights("EMPLOYEE");
+
+
+
+				}
+
+
+
+
+
+
+
+				document.getElementById("profileDetails").textContent =
+
+
+
+					"Name: " + user.name +
+
+
+
+					" | Employee ID: " + user.employeeId +
+
+
+
+					" | Username: " + user.username +
+
+
+
+					" | Email: " + (user.email || "Not provided") +
+
+
+
+					" | Role: " + user.role;
+
+
+
+
+
+
+
+			} catch (error) {
+
+
+
+				console.error(error);
+
+
+
+				if (error.message !== "Session expired. Please sign in again.") {
+
+
+
+					alert(error.message);
+
+
+
+				}
+
+
+
+			}
+
+
+
+		}
+
+
+
+
+
+
+
+
+        let leaveRequests = [];
+        const leaveDateText = value => {
+            if (!value) return '—';
+            const raw = String(value);
+            const d = new Date(raw.length === 10 ? raw + 'T00:00:00' : raw);
+            return Number.isNaN(d.getTime()) ? leaveEscape(raw) : d.toLocaleDateString('en-IN');
+        };
+        const leaveEscape = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+        const leaveDays = (from, to) => {
+            if (!from || !to) return 0;
+            const a = new Date(from + 'T00:00:00'); const b = new Date(to + 'T00:00:00');
+            return Math.round((b-a)/86400000)+1;
+        };
+        function updateLeaveDuration() {
+            const from = document.getElementById('leaveStartDate')?.value;
+            const to = document.getElementById('leaveEndDate')?.value;
+            const days = leaveDays(from,to);
+            const half = !!document.getElementById('leaveHalfDay')?.checked;
+            const type = document.getElementById('leaveType')?.value;
+            document.getElementById('leaveHalfDay')?.closest('label')?.classList.toggle('hidden', type !== 'CASUAL');
+            document.getElementById('leaveDurationPreview').textContent = half && days === 1 ? '0.5 day' : days > 0 ? `${days} day${days===1?'':'s'}` : '—';
+        }
+        document.addEventListener('input', e => { if (e.target?.id === 'leaveReason') document.getElementById('leaveReasonCount').textContent = e.target.value.length; });
+        async function loadLeaveSection() {
+            const admin = currentUser?.role === 'ADMIN';
+            document.getElementById('leaveApplyPanel').classList.toggle('hidden', admin);
+            document.getElementById('leaveListTitle').textContent = admin ? 'All Employee Leave Requests' : 'My Leave Requests';
+            document.getElementById('leaveHeroSubtitle').textContent = admin ? 'Review team leave applications and keep decisions moving.' : 'Apply for time off and keep track of every request in one place.';
+            document.getElementById('leaveListSubtitle').textContent = admin ? 'Review applications submitted by your employees and record a decision.' : 'Review your submitted leave applications and their current status.';
+            document.getElementById('leaveSearch').placeholder = admin ? 'Search employee / ID / reason…' : 'Search reason…';
+            const head = document.getElementById('leaveTableHead');
+            head.innerHTML = admin ? '<th>Employee</th><th>Leave Type</th><th>Duration</th><th>Days</th><th>Reason</th><th>Applied On</th><th>Status</th><th>Admin Remarks / Action</th>' : '<th>Leave Type</th><th>Duration</th><th>Days</th><th>Reason</th><th>Applied On</th><th>Status</th><th>Admin Remarks</th>';
+            const refresh = document.getElementById('leaveRefreshBtn'); refresh.disabled = true;
+            try {
+                const result = await api(admin ? '/api/leaves/admin/all' : '/api/leaves/my');
+                leaveRequests = Array.isArray(result) ? result : (result?.content || result?.data || []);
+                const count = status => leaveRequests.filter(x => String(x.status || 'PENDING').toUpperCase() === status).length;
+                document.getElementById('leaveTotalCount').textContent = leaveRequests.length;
+                document.getElementById('leavePendingCount').textContent = count('PENDING');
+                document.getElementById('leaveApprovedCount').textContent = count('APPROVED');
+                document.getElementById('leaveRejectedCount').textContent = count('REJECTED');
+                renderLeaveRequests();
+            } catch (error) {
+                document.getElementById('leaveTableBody').innerHTML = `<tr><td colspan="8" style="text-align:center">${leaveEscape(error.message)}</td></tr>`;
+                document.getElementById('leaveResultCount').textContent = 'Unable to load leave requests.';
+            } finally { refresh.disabled = false; }
+        }
+        function getFilteredLeaveRequests() {
+            const status = document.getElementById('leaveStatusFilter').value;
+            const type = document.getElementById('leaveTypeFilter').value;
+            const q = document.getElementById('leaveSearch').value.trim().toLowerCase();
+            const from = document.getElementById('leaveFromFilter').value;
+            const to = document.getElementById('leaveToFilter').value;
+            return leaveRequests.filter(x => {
+                const applied = String(x.appliedAt || '').slice(0,10);
+                const haystack = [x.employeeName,x.employeeId,x.leaveType,x.reason,x.status,x.adminRemarks].join(' ').toLowerCase();
+                return (status === 'ALL' || String(x.status).toUpperCase() === status) &&
+                    (type === 'ALL' || String(x.leaveType).toUpperCase() === type) &&
+                    (!q || haystack.includes(q)) && (!from || applied >= from) && (!to || applied <= to);
+            }).sort((a,b) => String(b.appliedAt || '').localeCompare(String(a.appliedAt || '')));
+        }
+        function renderLeaveRequests() {
+            const admin = currentUser?.role === 'ADMIN';
+            const rows = getFilteredLeaveRequests();
+            const body = document.getElementById('leaveTableBody');
+            document.getElementById('leaveResultCount').textContent = `Showing ${rows.length} of ${leaveRequests.length} request(s)`;
+            if (!rows.length) { body.innerHTML = `<tr><td colspan="${admin ? 8 : 7}" style="text-align:center;padding:24px">No leave requests match the selected filters.</td></tr>`; return; }
+            body.innerHTML = rows.map(x => {
+                const status = String(x.status || 'PENDING').toUpperCase();
+                const badge = `<span class="status-badge ${status.toLowerCase()}">${leaveEscape(status)}</span>`;
+                const days = leaveDays(String(x.startDate || '').slice(0,10),String(x.endDate || '').slice(0,10));
+                const common = `<td>${leaveEscape(String(x.leaveType || '').replaceAll('_',' '))}</td><td>${leaveDateText(x.startDate)} – ${leaveDateText(x.endDate)}</td><td>${x.halfDay ? '0.5' : (days || '—')}</td><td style="white-space:normal;min-width:170px">${leaveEscape(x.reason)}</td><td>${leaveDateText(x.appliedAt)}</td><td>${badge}</td>`;
+                const remarks = admin && status === 'PENDING' ? `<td style="min-width:230px"><textarea id="leaveRemarks${Number(x.id)}" rows="2" maxlength="1000" placeholder="Remarks (required for rejection)" style="width:100%"></textarea><div style="display:flex;gap:7px;margin-top:7px"><button type="button" class="leave-btn leave-approve" onclick="reviewLeave(${Number(x.id)},'APPROVED')"><span>✓</span> Approve</button><button type="button" class="leave-btn leave-reject" onclick="reviewLeave(${Number(x.id)},'REJECTED')"><span>×</span> Reject</button></div></td>` : `<td style="white-space:normal;min-width:140px">${leaveEscape(x.adminRemarks || '—')}</td>`;
+                return `<tr>${admin ? `<td>${leaveEscape(x.employeeName || '—')}<small style="display:block">${leaveEscape(x.employeeId || '')}</small></td>` : ''}${common}${remarks}</tr>`;
+            }).join('');
+        }
+        function resetLeaveFilters() {
+            ['leaveSearch','leaveStatusFilter','leaveTypeFilter','leaveFromFilter','leaveToFilter'].forEach(id => { const el=document.getElementById(id); if (el) el.value = id.includes('Filter') ? 'ALL' : ''; });
+            renderLeaveRequests();
+        }
+        function exportLeaveRequests() {
+            const rows = getFilteredLeaveRequests();
+            if (!rows.length) { alert('There are no leave requests to export.'); return; }
+            const admin = currentUser?.role === 'ADMIN';
+            const headers = [...(admin ? ['Employee Name','Employee ID'] : []),'Leave Type','Start Date','End Date','Days','Reason','Applied On','Status','Admin Remarks'];
+            const quote = v => '"' + String(v ?? '').replace(/"/g,'""') + '"';
+            const lines = [headers.map(quote).join(','), ...rows.map(x => [...(admin ? [x.employeeName,x.employeeId] : []),x.leaveType,x.startDate,x.endDate,leaveDays(String(x.startDate||'').slice(0,10),String(x.endDate||'').slice(0,10)),x.reason,x.appliedAt,x.status,x.adminRemarks].map(quote).join(','))];
+            const blob = new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8;'});
+            const url = URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='leave-requests.csv'; a.click(); URL.revokeObjectURL(url);
+        }
+        async function submitLeaveRequest(event) {
+            event.preventDefault();
+            const startDate = document.getElementById('leaveStartDate').value;
+            const endDate = document.getElementById('leaveEndDate').value;
+            const reason = document.getElementById('leaveReason').value.trim();
+            const message = document.getElementById('leaveFormMessage');
+            if (!startDate || !endDate) { message.textContent = 'Please select both dates.'; return; }
+            if (endDate < startDate) { message.textContent = 'To Date cannot be earlier than From Date.'; return; }
+            const leaveType = document.getElementById('leaveType').value;
+            const halfDay = !!document.getElementById('leaveHalfDay')?.checked;
+            const requestedDays = leaveDays(startDate,endDate);
+            if (halfDay && (leaveType !== 'CASUAL' || requestedDays !== 1)) { message.textContent = 'Half-day is available only for a single-day Casual Leave.'; return; }
+            if (leaveType === 'CASUAL' && !halfDay && requestedDays > 3) { message.textContent = 'Casual Leave is limited to 3 consecutive days per request.'; return; }
+            if (!reason) { message.textContent = 'Please enter a reason.'; return; }
+            const button = document.getElementById('leaveSubmitBtn'); button.disabled = true; message.textContent = 'Submitting…';
+            try {
+                await api('/api/leaves', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({leaveType,startDate,endDate,reason,halfDay}) });
+                document.getElementById('leaveApplyForm').reset(); document.getElementById('leaveReasonCount').textContent='0'; updateLeaveDuration(); message.textContent = 'Leave request submitted successfully.'; await loadLeaveSection();
+            } catch (error) { message.textContent = error.message; } finally { button.disabled = false; }
+        }
+        async function reviewLeave(id, decision) {
+            const remarks = document.getElementById(`leaveRemarks${id}`)?.value.trim() || '';
+            if (decision === 'REJECTED' && !remarks) { alert('Please enter a reason/remark before rejecting a leave request.'); return; }
+            if (!await showConfirm(`${decision === 'APPROVED' ? 'Approve' : 'Reject'} this leave request?`, {title:"Leave request", icon:"▣", okText:decision})) return;
+            try {
+                await api(`/api/leaves/admin/${id}/review`, {method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({decision,remarks})});
+                await loadLeaveSection(); alert(`Leave request ${decision.toLowerCase()} successfully.`);
+            } catch (error) { alert(error.message); }
+        }
+
+				function showSection(sectionId, element) {
+
+
+
+			if (sectionId === "employees" && currentUser?.role !== "ADMIN") {
+
+
+
+				alert("Only Admin can access employee management.");
+
+
+
+				return;
+
+
+
+			}
+
+
+
+
+
+
+
+			if (sectionId === "attendance") {
+
+
+
+			    loadTodayAttendance();
+
+
+
+			}
+
+
+
+
+
+
+
+			if (sectionId === "leave") {
+
+			    loadLeaveSection();
+
+			}
+
+
+
+			if (sectionId === "expenses") {
+
+
+
+			    loadExpenseSection();
+
+
+
+			}
+
+
+
+
+
+
+
+			if (sectionId === "profile") {
+
+
+
+			    loadMyProfile();
+
+
+
+			}
+
+
+
+
+
+
+
+			document.querySelectorAll(".content section").forEach(section => {
+
+
+
+				section.classList.add("hidden");
+
+
+
+			});
+
+
+
+
+
+
+
+			document.getElementById(sectionId).classList.remove("hidden");
+
+
+
+
+
+
+
+			document.querySelectorAll(".nav a").forEach(link => {
+
+
+
+				link.classList.remove("active");
+
+
+
+			});
+
+
+
+
+
+
+
+			if (element) element.classList.add("active");
+
+
+
+
+
+
+
+			const titles = {
+
+
+
+				overview: "Dashboard",
+
+
+
+				employees: "Employee Management",
+
+
+
+				attendance: "Attendance",
+
+
+
+				leave: "Leave Management",
+
+
+
+				expenses: "Expenses",
+
+
+
+				profile: "My Profile"
+
+
+
+			};
+
+
+
+
+
+
+
+			document.getElementById("pageTitle").textContent = titles[sectionId];
+
+
+
+
+
+
+
+			if (sectionId === "attendance") {
+
+
+
+				loadTodayAttendance();
+
+
+
+			}
+
+
+
+
+
+
+
+			document.getElementById("sidebar").classList.remove("open");
+
+
+
+		}
+
+
+
+
+
+
+
+		function toggleMenu() {
+
+
+
+			document.getElementById("sidebar").classList.toggle("open");
+
+
+
+		}
+
+
+
+
+
+
+
+        async function resetEmployeePassword(id, encodedName) {
+            const employeeName = decodeURIComponent(encodedName || 'employee');
+            const employeeDbId = Number(id);
+            if (!Number.isSafeInteger(employeeDbId) || employeeDbId <= 0) {
+                alert('Reset failed: invalid employee record ID. Refresh Employee Management and try again.');
+                return;
+            }
+            const temporaryPassword = prompt(`Set a temporary password for ${employeeName} (minimum 8 characters):`);
+            if (temporaryPassword === null) return;
+            if (temporaryPassword.length < 8) { alert('Temporary password must contain at least 8 characters.'); return; }
+            if (!await showConfirm(`Reset the password for ${employeeName}? The employee should change it after signing in.`, {title:"Reset employee password", icon:"🔐", okText:"Reset password", danger:true})) return;
+            try {
+                const result = await api(`/api/admin/employees/${employeeDbId}/reset-password`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ newPassword: temporaryPassword })
+                });
+                alert(result?.message || 'Password reset successfully.');
+            } catch (error) {
+                const message = error?.message || 'Unknown error';
+                alert(`Password reset failed.\n\n${message}\n\nIf this is HTTP 403, verify Admin role and CSRF/session. If HTTP 404, refresh the employee list. Check backend logs for the reset endpoint details.`);
+            }
+        }
+        // Explicitly expose the reset action for compatibility with browser event handlers.
+        window.resetEmployeePassword = resetEmployeePassword;
+
+        // Delegated click handler: reset buttons are rendered dynamically as employees load.
+        document.addEventListener('click', function (event) {
+            const button = event.target.closest('[data-action="reset-employee-password"]');
+            if (!button) return;
+            event.preventDefault();
+            const employeeId = button.dataset.employeeId;
+            const employeeName = button.dataset.employeeName || 'employee';
+            resetEmployeePassword(employeeId, encodeURIComponent(employeeName));
+        });
+
+		async function loadEmployees() {
+
+
+
+			try {
+
+
+
+				const employees = await api("/api/admin/employees");
+
+
+
+				const tbody = document.getElementById("employeeTable");
+
+
+
+
+
+
+
+				if (!employees.length) {
+
+
+
+					tbody.innerHTML =
+
+
+
+						'<tr><td colspan="7" class="empty">No employees found.</td></tr>';
+
+
+
+					return;
+
+
+
+				}
+
+
+
+
+
+
+
+				tbody.innerHTML = employees.map(employee => `
+
+
+
+            <tr>
+
+
+
+                <td>${escapeHtml(employee.employeeId)}</td>
+
+
+
+                <td>${escapeHtml(employee.name)}</td>
+
+
+
+                <td>${escapeHtml(employee.username)}</td>
+
+
+
+                <td>${escapeHtml(employee.department)}</td>
+
+
+
+                <td>${escapeHtml(employee.designation)}</td>
+
+
+
+                <td>
+
+
+
+                    <span class="status ${employee.active ? "active" : "inactive"}">
+
+
+
+                        ${employee.active ? "ACTIVE" : "INACTIVE"}
+
+
+
+                    </span>
+
+
+
+                </td>
+
+
+
+                <td>
+
+
+
+                    ${employee.role === "EMPLOYEE" ? `
+
+                        <div class="employee-action-group">
+                            <button class="btn btn-light" type="button"
+                                onclick="editEmployee(${employee.id})">Edit</button>
+                            <button class="btn btn-light" type="button" data-action="reset-employee-password" data-employee-id="${Number(employee.id)}" data-employee-name="${escapeHtml(employee.name || 'employee')}">Reset Password</button>
+                            ${employee.active ? `
+                                <button type="button" class="btn employee-deactivate-btn"
+                                    onclick="deactivateEmployee(${employee.id})">Deactivate</button>
+                            ` : `
+                                <button type="button" class="btn employee-activate-btn"
+                                    onclick="activateEmployee(${employee.id})">Activate</button>
+                            `}
+                            <button type="button" class="btn employee-permanent-delete-btn"
+                                title="Permanently remove login account; retain history"
+                                onclick="permanentlyDeleteEmployee(${employee.id}, '${encodeURIComponent(employee.employeeId)}')">Permanent Delete</button>
+                        </div>
+                    ` : "—"}
+
+
+
+                </td>
+
+
+
+            </tr>
+
+
+
+        `).join("");
+
+
+
+
+
+
+
+			} catch (error) {
+
+
+
+				document.getElementById("employeeTable").innerHTML =
+
+
+
+					'<tr><td colspan="7" class="empty">Unable to load employees.</td></tr>';
+
+
+
+				showEmployeeMessage(error.message);
+
+
+
+			}
+
+
+
+		}
+
+
+
+
+
+
+
+		function escapeHtml(value) {
+
+
+
+			return String(value ?? "").replace(/[&<>"']/g, character => ({
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#39;"
+            })[character]);
+
+
+
+		}
+
+
+
+
+
+
+
+		function openEmployeeForm() {
+
+
+
+			editingEmployeeId = null;
+
+
+
+			document.getElementById("employeeForm").reset();
+
+
+
+			document.getElementById("employeeFormTitle").textContent =
+
+
+
+				"Add New Employee";
+
+
+
+			document.getElementById("passwordField").classList.remove("hidden");
+
+
+
+			document.getElementById("newEmployeeId").disabled = false;
+
+
+
+			document.getElementById("employeeInitialPassword").required = true;
+
+
+
+			document.getElementById("employeeFormPanel").classList.remove("hidden");
+
+
+
+		}
+
+
+
+
+
+
+
+		function closeEmployeeForm() {
+
+
+
+			document.getElementById("employeeFormPanel").classList.add("hidden");
+
+
+
+		}
+
+
+
+
+
+
+
+		async function editEmployee(id) {
+
+
+
+			try {
+
+
+
+				const employees = await api("/api/admin/employees");
+
+
+
+				const employee = employees.find(item => item.id === id);
+
+
+
+
+
+
+
+				if (!employee) return;
+
+
+
+
+
+
+
+				editingEmployeeId = id;
+
+
+
+
+
+
+
+				document.getElementById("employeeForm").reset();
+
+
+
+				document.getElementById("employeeFormTitle").textContent =
+
+
+
+					"Update Employee";
+
+
+
+				document.getElementById("newEmployeeId").value =
+
+
+
+					employee.employeeId;
+
+
+
+				document.getElementById("newEmployeeId").disabled = true;
+
+
+
+				document.getElementById("newUsername").value = employee.username;
+
+
+
+				document.getElementById("newName").value = employee.name;
+
+
+
+				document.getElementById("newEmail").value = employee.email;
+
+
+
+				document.getElementById("newPhone").value = employee.phone;
+
+
+
+				document.getElementById("newDepartment").value = employee.department;
+
+
+
+				document.getElementById("newDesignation").value = employee.designation;
+
+
+
+
+
+
+
+				document.getElementById("passwordField").classList.add("hidden");
+
+
+
+				document.getElementById("employeeInitialPassword").required = false;
+
+
+
+				document.getElementById("employeeFormPanel").classList.remove("hidden");
+
+
+
+
+
+
+
+			} catch (error) {
+
+
+
+				showEmployeeMessage(error.message);
+
+
+
+			}
+
+
+
+		}
+
+
+
+
+
+
+
+		document.getElementById("employeeForm").addEventListener("submit",
+
+
+
+			async function (event) {
+
+
+
+				event.preventDefault();
+
+
+
+
+
+
+
+				const body = {
+
+
+
+					employeeId: document.getElementById("newEmployeeId").value.trim(),
+
+
+
+					username: document.getElementById("newUsername").value.trim(),
+
+
+
+					name: document.getElementById("newName").value.trim(),
+
+
+
+					email: document.getElementById("newEmail").value.trim(),
+
+
+
+					phone: document.getElementById("newPhone").value.trim(),
+
+
+
+					department: document.getElementById("newDepartment").value.trim(),
+
+
+
+					designation: document.getElementById("newDesignation").value.trim()
+
+
+
+				};
+
+
+
+
+
+
+
+				if (!editingEmployeeId) {
+
+
+
+					const passwordInput = document.getElementById("employeeInitialPassword");
+                const password = passwordInput.value;
+
+                if (!password.trim()) {
+                    showEmployeeMessage("Please enter an initial password.");
+                    passwordInput.focus();
+                    return;
+                }
+
+                if (password.length < 8 || password.length > 72) {
+                    showEmployeeMessage("Password must contain between 8 and 72 characters.");
+                    passwordInput.focus();
+                    return;
+                }
+
+                body.password = password;
+
+
+
+				}
+
+
+
+
+
+
+
+				try {
+
+
+
+					let result;
+
+
+
+
+
+
+
+					if (editingEmployeeId) {
+
+
+
+						result = await api(
+
+
+
+							"/api/admin/employees/" + editingEmployeeId,
+
+
+
+							{
+
+
+
+								method: "PUT",
+
+
+
+								headers: {"Content-Type": "application/json"},
+
+
+
+								body: JSON.stringify(body)
+
+
+
+							}
+
+
+
+						);
+
+
+
+					} else {
+
+
+
+						result = await api("/api/admin/employees", {
+
+
+
+							method: "POST",
+
+
+
+							headers: {"Content-Type": "application/json"},
+
+
+
+							body: JSON.stringify(body)
+
+
+
+						});
+
+
+
+					}
+
+
+
+
+
+
+
+					document.getElementById("formMessage").textContent =
+
+
+
+						result.message;
+
+
+
+
+
+
+
+					closeEmployeeForm();
+
+
+
+					await loadEmployees();
+
+
+
+					await refreshSummary();
+
+
+
+
+
+
+
+				} catch (error) {
+
+
+
+					document.getElementById("formMessage").textContent =
+
+
+
+						error.message;
+
+
+
+				}
+
+
+
+			});
+
+
+
+
+
+
+
+		async function deactivateEmployee(id) {
+            if (!await showConfirm("Deactivate this employee account? The employee will not be able to log in. All historical records will be preserved.", {title:"Deactivate employee", icon:"⚠", danger:true, okText:"Deactivate"})) return;
+            try {
+                const result = await api("/api/admin/employees/" + id, { method: "DELETE" });
+                showEmployeeMessage(result.message || "Employee deactivated successfully.");
+                await loadEmployees();
+                await refreshSummary();
+            } catch (error) {
+                showEmployeeMessage(error.message);
+            }
+        }
+
+        async function activateEmployee(id) {
+            if (!await showConfirm("Reactivate this employee account and allow login access?", {title:"Reactivate employee", icon:"✓", okText:"Reactivate"})) return;
+            try {
+                const result = await api("/api/admin/employees/" + id + "/activate", { method: "PUT" });
+                showEmployeeMessage(result.message || "Employee activated successfully.");
+                await loadEmployees();
+                await refreshSummary();
+            } catch (error) {
+                showEmployeeMessage(error.message);
+            }
+        }
+
+        async function permanentlyDeleteEmployee(id, encodedEmployeeCode) {
+            const employeeCode = decodeURIComponent(encodedEmployeeCode);
+            const confirmation = await showPrompt(
+                "This removes the employee login/account only. Attendance, leave, expense claims, approval remarks and uploaded expense files will be preserved. Type employee ID " + employeeCode + " to continue:",
+                {title:"Verify employee ID", icon:"⚠", placeholder:"Enter employee ID", danger:true, okText:"Verify"}
+            );
+            if (confirmation === null) return;
+            if (confirmation.trim() !== employeeCode) {
+                showEmployeeMessage("Employee ID did not match. Permanent deletion cancelled.");
+                return;
+            }
+            if (!await showConfirm("Final confirmation: permanently delete this employee account? This cannot be undone.", {title:"Permanent deletion", icon:"⚠", danger:true, okText:"Permanently delete"})) return;
+            try {
+                const result = await api("/api/admin/employees/" + id + "/permanent", { method: "DELETE" });
+                showEmployeeMessage(result.message || "Employee account permanently deleted; history preserved.");
+                await loadEmployees();
+                await refreshSummary();
+            } catch (error) {
+                showEmployeeMessage(error.message);
+            }
+        }
+
+        async function refreshSummary() {
+
+
+
+			const summary = await api("/api/dashboard/summary");
+
+
+
+			document.getElementById("totalEmployees").textContent =
+
+
+
+				summary.totalEmployees;
+
+
+
+			document.getElementById("activeEmployees").textContent =
+
+
+
+				summary.activeEmployees;
+
+
+
+		}
+
+
+
+
+
+
+
+		function showEmployeeMessage(text) {
+
+
+
+			document.getElementById("employeeMessage").textContent = text;
+
+
+
+		}
+
+
+
+
+
+
+
+		async function logout() {
+
+
+
+			try {
+
+
+
+				const csrf = await api("/api/auth/csrf");
+
+
+
+
+
+
+
+				await api("/api/auth/logout", {
+
+
+
+					method: "POST",
+
+
+
+					headers: {
+
+
+
+						"X-XSRF-TOKEN": csrf.token
+
+
+
+					}
+
+
+
+				});
+
+
+
+
+
+
+
+				window.location.href = "/login.html";
+
+
+
+
+
+
+
+			} catch (error) {
+
+
+
+				alert(error.message);
+
+
+
+			}
+
+
+
+		}
+
+
+
+
+
+
+
+		initializeDashboard();
+
+
+
+	</script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+# Multi-stage container build for the Spring Boot attendance application
+FROM maven:3.9.9-eclipse-temurin-17 AS builder
+WORKDIR /app
+COPY pom.xml ./
+COPY src ./src
+RUN mvn -B -DskipTests package
+
+FROM eclipse-temurin:17-jre-alpine AS runtime
+WORKDIR /app
+ENV PORT=80
+EXPOSE 80
+COPY --from=builder /app/target/*.jar /app/app.jar
+# Persist uploaded expense files by mounting a volume at /app/private-uploads
+ENV APP_UPLOAD_DIR=/tmp/expenses
+ENTRYPOINT ["sh", "-c", "exec java -Dserver.port=${PORT:-8888} -jar /app/app.jar"]
