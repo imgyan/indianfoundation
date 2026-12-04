@@ -48,6 +48,8 @@ public class AttendanceService {
     @Transactional
     public Map<String, Object> checkIn(String employeeId, String ip, String userAgent, Double latitude, Double longitude, Double accuracy) {
 
+        requireValidLocation(latitude, longitude, accuracy);
+
         Employee employee = getEmployeeForUpdate(employeeId);
 
         if (!employee.isActive()) {
@@ -93,6 +95,8 @@ public class AttendanceService {
 
     @Transactional
     public Map<String, Object> checkOut(String employeeId, String ip, String userAgent, Double latitude, Double longitude, Double accuracy) {
+
+        requireValidLocation(latitude, longitude, accuracy);
 
         Employee employee = getEmployeeForUpdate(employeeId);
 
@@ -250,6 +254,27 @@ public class AttendanceService {
         return employeeRepository.findById(employee.getId())
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Employee not found."));
+    }
+
+    // Both check-in and check-out require a valid GPS reading within 50 metres.
+    private void requireValidLocation(Double latitude, Double longitude, Double accuracy) {
+        if (latitude == null || longitude == null || accuracy == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Location is required. Please enable device location and allow browser location access.");
+        }
+
+        if (!Double.isFinite(latitude) || latitude < -90 || latitude > 90
+                || !Double.isFinite(longitude) || longitude < -180 || longitude > 180) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Invalid GPS coordinates. Please try again.");
+        }
+
+        if (!Double.isFinite(accuracy) || accuracy < 0 || accuracy > 50) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "GPS accuracy must be 50 metres or better. Please move to an area with a clearer GPS signal and try again.");
+        }
     }
 
     private String safe(String v) { return v == null ? "" : v; }
