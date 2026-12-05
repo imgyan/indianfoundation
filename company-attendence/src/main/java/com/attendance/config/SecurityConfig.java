@@ -63,7 +63,11 @@ public class SecurityConfig {
 				.authorizeHttpRequests(auth -> auth
 						//.requestMatchers("/api/**").authenticated()
 						.requestMatchers("/", "/index.html", "/login.html", "/dashboard.html", "/css/**", "/js/**", "/images/**",
-								"/api/auth/login", "/api/auth/csrf", "/api/theme")
+								"/api/auth/login", "/api/auth/csrf",
+                                                                "/api/auth/forgot-password",
+                                                                "/api/auth/verify-reset-otp",
+                                                                "/api/auth/reset-password",
+                                                                "/api/theme")
 						.permitAll().requestMatchers("/api/admin/**").hasRole("ADMIN")
 						.requestMatchers("/api/employee/**","/api/**").hasAnyRole("ADMIN", "EMPLOYEE").anyRequest()
 						.authenticated())
