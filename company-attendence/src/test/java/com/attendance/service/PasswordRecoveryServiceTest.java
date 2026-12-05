@@ -15,7 +15,10 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Optional;
@@ -133,6 +136,53 @@ class PasswordRecoveryServiceTest {
 
         assertNull(service.verifyOtp("EMP100", "123456"));
         assertNull(recovery.getVerifiedAt());
+    }
+
+    @Test
+    void otpMustBeRejectedAtExactExpiryTime() throws Exception {
+        Instant instant = Instant.parse("2026-12-06T00:00:00Z");
+        LocalDateTime exactNow = LocalDateTime.ofInstant(instant, ZoneOffset.UTC);
+
+        service = new PasswordRecoveryService(
+                employeeRepository, recoveryRepository, passwordEncoder, mailSender,
+                Clock.fixed(instant, ZoneOffset.UTC));
+
+        PasswordRecovery recovery = newRecovery();
+        recovery.setOtpHash(passwordEncoder.encode("123456"));
+        recovery.setOtpExpiresAt(exactNow);
+
+        when(recoveryRepository.findTopByEmployee_IdOrderByCreatedAtDesc(100L))
+                .thenReturn(Optional.of(recovery));
+        when(recoveryRepository.findByIdForUpdate(55L))
+                .thenReturn(Optional.of(recovery));
+
+        assertNull(service.verifyOtp("EMP100", "123456"));
+        assertNull(recovery.getVerifiedAt());
+    }
+
+    @Test
+    void resetTokenMustBeRejectedAtExactExpiryTime() throws Exception {
+        Instant instant = Instant.parse("2026-12-06T00:00:00Z");
+        LocalDateTime exactNow = LocalDateTime.ofInstant(instant, ZoneOffset.UTC);
+        String token = "test-reset-token-exact-expiry";
+
+        service = new PasswordRecoveryService(
+                employeeRepository, recoveryRepository, passwordEncoder, mailSender,
+                Clock.fixed(instant, ZoneOffset.UTC));
+
+        PasswordRecovery recovery = newRecovery();
+        recovery.setVerifiedAt(exactNow.minusMinutes(1));
+        recovery.setResetTokenHash(sha256(token));
+        recovery.setResetTokenExpiresAt(exactNow);
+
+        when(recoveryRepository.findFirstByResetTokenHash(anyString()))
+                .thenReturn(Optional.of(recovery));
+        when(recoveryRepository.findByResetTokenHashForUpdate(anyString()))
+                .thenReturn(Optional.of(recovery));
+
+        assertFalse(service.resetPassword(token, "NewPassword123"));
+        verify(employeeRepository, never()).save(employee);
+        assertNull(recovery.getConsumedAt());
     }
 
     @Test

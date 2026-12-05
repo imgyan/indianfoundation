@@ -5,6 +5,7 @@ import com.attendance.entity.PasswordRecovery;
 import com.attendance.repository.EmployeeRepository;
 import com.attendance.repository.PasswordRecoveryRepository;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
@@ -15,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.Base64;
 import java.util.HexFormat;
@@ -24,6 +26,7 @@ import java.util.List;
 public class PasswordRecoveryService {
 
     private static final SecureRandom RANDOM = new SecureRandom();
+    private final Clock clock;
 
     private static final int OTP_EXPIRY_MINUTES = 5;
     private static final int RESET_TOKEN_EXPIRY_MINUTES = 10;
@@ -39,15 +42,26 @@ public class PasswordRecoveryService {
     @Value("${spring.mail.username:}")
     private String mailFrom;
 
+    @Autowired
     public PasswordRecoveryService(
             EmployeeRepository employeeRepository,
             PasswordRecoveryRepository recoveryRepository,
             PasswordEncoder passwordEncoder,
             JavaMailSender mailSender) {
+        this(employeeRepository, recoveryRepository, passwordEncoder, mailSender, Clock.systemDefaultZone());
+    }
+
+    PasswordRecoveryService(
+            EmployeeRepository employeeRepository,
+            PasswordRecoveryRepository recoveryRepository,
+            PasswordEncoder passwordEncoder,
+            JavaMailSender mailSender,
+            Clock clock) {
         this.employeeRepository = employeeRepository;
         this.recoveryRepository = recoveryRepository;
         this.passwordEncoder = passwordEncoder;
         this.mailSender = mailSender;
+        this.clock = clock;
     }
 
     @Transactional
@@ -76,7 +90,7 @@ public class PasswordRecoveryService {
             return;
         }
 
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now(clock);
 
         PasswordRecovery latest = recoveryRepository
                 .findTopByEmployee_IdOrderByCreatedAtDesc(employee.getId())
@@ -167,12 +181,12 @@ public class PasswordRecoveryService {
                 .findByIdForUpdate(latest.getId())
                 .orElse(null);
 
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now(clock);
 
         if (recovery == null
                 || recovery.getConsumedAt() != null
                 || recovery.getVerifiedAt() != null
-                || recovery.getOtpExpiresAt().isBefore(now)
+                || !recovery.getOtpExpiresAt().isAfter(now)
                 || recovery.getAttempts() >= MAX_ATTEMPTS) {
             return null;
         }
@@ -232,14 +246,14 @@ public class PasswordRecoveryService {
                 .findByResetTokenHashForUpdate(tokenHash)
                 .orElse(null);
 
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now(clock);
 
         if (recovery == null
                 || !recovery.getEmployee().getId().equals(employee.getId())
                 || recovery.getConsumedAt() != null
                 || recovery.getVerifiedAt() == null
                 || recovery.getResetTokenExpiresAt() == null
-                || recovery.getResetTokenExpiresAt().isBefore(now)
+                || !recovery.getResetTokenExpiresAt().isAfter(now)
                 || !employee.isActive()) {
             return false;
         }
