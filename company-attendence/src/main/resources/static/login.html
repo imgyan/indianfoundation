@@ -8,6 +8,60 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/css/themes.css">
+    <style>
+        .recovery-link {
+            display: block;
+            text-align: right;
+            margin: 12px 0;
+            color: var(--primary, #3978e8);
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            text-decoration: none;
+        }
+        .recovery-link:hover { text-decoration: underline; }
+        .recovery-panel { margin-top: 18px; }
+        .recovery-panel[hidden] { display: none !important; }
+        .recovery-panel label {
+            display: block;
+            margin: 14px 0 7px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+        .recovery-panel input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 12px;
+            border: 1px solid var(--border, #ccc);
+            border-radius: 8px;
+            font: inherit;
+        }
+        .recovery-panel button {
+            width: 100%;
+            margin-top: 14px;
+            padding: 12px;
+            border: 0;
+            border-radius: 8px;
+            cursor: pointer;
+            font: inherit;
+            font-weight: 600;
+        }
+        .recovery-panel button:disabled { opacity: .6; cursor: wait; }
+        .recovery-status {
+            margin-top: 12px;
+            font-size: 13px;
+            line-height: 1.5;
+            overflow-wrap: anywhere;
+        }
+        .recovery-back {
+            display: inline-block;
+            margin-top: 14px;
+            font-size: 13px;
+            cursor: pointer;
+            color: var(--primary, #3978e8);
+        }
+        .recovery-step { margin-top: 8px; }
+    </style>
 </head>
 <body>
 
@@ -47,35 +101,99 @@
 
         <div class="login-right">
             <div class="login-box">
-                <h2>Sign in</h2>
-                <p class="subtitle">Enter your account details to continue.</p>
 
-                <form id="loginForm">
-                    <label for="loginId">Employee ID / Username</label>
-                    <input
-                        type="text"
-                        id="loginId"
-                        placeholder="Enter Employee ID or Username"
-                        autocomplete="username"
-                        required>
+                <!-- Normal login -->
+                <div id="loginSection">
+                    <h2>Sign in</h2>
+                    <p class="subtitle">Enter your account details to continue.</p>
 
-                    <label for="password">Password</label>
-                    <div class="password-box">
+                    <form id="loginForm">
+                        <label for="loginId">Employee ID / Username</label>
                         <input
-                            type="password"
-                            id="password"
-                            placeholder="Enter your password"
-                            autocomplete="current-password"
+                            type="text"
+                            id="loginId"
+                            placeholder="Enter Employee ID or Username"
+                            autocomplete="username"
                             required>
-                        <button type="button" id="togglePassword">Show</button>
+
+                        <label for="password">Password</label>
+                        <div class="password-box">
+                            <input
+                                type="password"
+                                id="password"
+                                placeholder="Enter your password"
+                                autocomplete="current-password"
+                                required>
+                            <button type="button" id="togglePassword">Show</button>
+                        </div>
+
+                        <a class="recovery-link" href="#" id="forgotPasswordLink">
+                            Forgot Password?
+                        </a>
+
+                        <div id="message" class="message"></div>
+                        <button type="submit" id="loginButton">Sign In</button>
+                    </form>
+
+                    <p class="secure-text">Secure employee and administrator access</p>
+                </div>
+
+                <!-- Password recovery -->
+                <div id="recoverySection" class="recovery-panel" hidden>
+                    <h2>Reset Password</h2>
+                    <p class="subtitle">Recover access to your account using your registered email.</p>
+
+                    <div id="recoveryStep1" class="recovery-step">
+                        <label for="recoveryLoginId">Employee ID / Username</label>
+                        <input
+                            type="text"
+                            id="recoveryLoginId"
+                            placeholder="Enter Employee ID or Username"
+                            autocomplete="username">
+
+                        <button type="button" id="sendOtpButton">Send OTP</button>
                     </div>
 
-                    <div id="message" class="message"></div>
+                    <div id="recoveryStep2" class="recovery-step" hidden>
+                        <p class="subtitle">Enter the 6-digit OTP sent to your registered email address.</p>
+                        <label for="recoveryOtp">6-digit OTP</label>
+                        <input
+                            type="text"
+                            id="recoveryOtp"
+                            placeholder="Enter OTP"
+                            inputmode="numeric"
+                            autocomplete="one-time-code"
+                            maxlength="6">
 
-                    <button type="submit" id="loginButton">Sign In</button>
-                </form>
+                        <button type="button" id="verifyOtpButton">Verify OTP</button>
+                        <button type="button" id="resendOtpButton">Resend OTP</button>
+                    </div>
 
-                <p class="secure-text">Secure employee and administrator access</p>
+                    <div id="recoveryStep3" class="recovery-step" hidden>
+                        <label for="newPassword">New Password</label>
+                        <input
+                            type="password"
+                            id="newPassword"
+                            placeholder="Enter new password"
+                            autocomplete="new-password">
+
+                        <label for="confirmNewPassword">Confirm New Password</label>
+                        <input
+                            type="password"
+                            id="confirmNewPassword"
+                            placeholder="Confirm new password"
+                            autocomplete="new-password">
+
+                        <button type="button" id="resetPasswordButton">Reset Password</button>
+                    </div>
+
+                    <div id="recoveryStatus" class="recovery-status" role="status" aria-live="polite"></div>
+
+                    <a href="#" class="recovery-back" id="backToLogin">
+                        ← Back to Login
+                    </a>
+                </div>
+
             </div>
         </div>
     </div>
@@ -88,9 +206,25 @@
     const message = document.getElementById("message");
     const passwordInput = document.getElementById("password");
 
+    const loginSection = document.getElementById("loginSection");
+    const recoverySection = document.getElementById("recoverySection");
+    const recoveryLoginId = document.getElementById("recoveryLoginId");
+    const recoveryStatus = document.getElementById("recoveryStatus");
+
+    const recoveryStep1 = document.getElementById("recoveryStep1");
+    const recoveryStep2 = document.getElementById("recoveryStep2");
+    const recoveryStep3 = document.getElementById("recoveryStep3");
+
+    let resetToken = null;
+
     function showMessage(text, success = false) {
         message.textContent = text;
         message.className = success ? "message success" : "message";
+    }
+
+    function showRecoveryStatus(text, success = false) {
+        recoveryStatus.textContent = text;
+        recoveryStatus.style.color = success ? "green" : "inherit";
     }
 
     async function getCsrfToken() {
@@ -100,11 +234,40 @@
         });
 
         if (!response.ok) {
-            throw new Error("Unable to initialize secure login.");
+            throw new Error("Unable to initialize secure request.");
         }
 
         const data = await response.json();
         return data.token;
+    }
+
+    async function postRecovery(url, body) {
+        const csrfToken = await getCsrfToken();
+
+        const response = await fetch(url, {
+            method: "POST",
+            credentials: "same-origin",
+            headers: {
+                "Content-Type": "application/json",
+                "X-XSRF-TOKEN": csrfToken
+            },
+            body: JSON.stringify(body)
+        });
+
+        const data = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+            throw new Error(data.message || "Request failed. Please try again.");
+        }
+
+        return data;
+    }
+
+    function setRecoveryStep(step) {
+        recoveryStep1.hidden = step !== 1;
+        recoveryStep2.hidden = step !== 2;
+        recoveryStep3.hidden = step !== 3;
+        showRecoveryStatus("");
     }
 
     document.getElementById("togglePassword").addEventListener("click", function () {
@@ -157,6 +320,148 @@
             loginButton.disabled = false;
             loginButton.textContent = "Sign In";
         }
+    });
+
+    document.getElementById("forgotPasswordLink").addEventListener("click", function (event) {
+        event.preventDefault();
+
+        recoveryLoginId.value = document.getElementById("loginId").value.trim();
+        loginSection.hidden = true;
+        recoverySection.hidden = false;
+        resetToken = null;
+        setRecoveryStep(1);
+    });
+
+    document.getElementById("sendOtpButton").addEventListener("click", async function () {
+        const button = this;
+        const loginId = recoveryLoginId.value.trim();
+
+        if (!loginId) {
+            showRecoveryStatus("Enter your Employee ID or Username.");
+            return;
+        }
+
+        button.disabled = true;
+        button.textContent = "Sending...";
+
+        try {
+            const data = await postRecovery("/api/auth/forgot-password", { loginId });
+
+            showRecoveryStatus(data.message, true);
+            setRecoveryStep(2);
+            showRecoveryStatus(data.message, true);
+        } catch (error) {
+            showRecoveryStatus(error.message);
+        } finally {
+            button.disabled = false;
+            button.textContent = "Send OTP";
+        }
+    });
+
+    document.getElementById("verifyOtpButton").addEventListener("click", async function () {
+        const button = this;
+        const otp = document.getElementById("recoveryOtp").value.trim();
+        const loginId = recoveryLoginId.value.trim();
+
+        if (!/^\d{6}$/.test(otp)) {
+            showRecoveryStatus("Enter a valid 6-digit OTP.");
+            return;
+        }
+
+        button.disabled = true;
+        button.textContent = "Verifying...";
+
+        try {
+            const data = await postRecovery("/api/auth/verify-reset-otp", {
+                loginId,
+                otp
+            });
+
+            resetToken = data.resetToken;
+            setRecoveryStep(3);
+            showRecoveryStatus("OTP verified. Enter your new password.", true);
+        } catch (error) {
+            showRecoveryStatus(error.message);
+        } finally {
+            button.disabled = false;
+            button.textContent = "Verify OTP";
+        }
+    });
+
+    document.getElementById("resendOtpButton").addEventListener("click", async function () {
+        const button = this;
+        button.disabled = true;
+        button.textContent = "Sending...";
+
+        try {
+            const data = await postRecovery("/api/auth/forgot-password", {
+                loginId: recoveryLoginId.value.trim()
+            });
+
+            showRecoveryStatus(data.message, true);
+        } catch (error) {
+            showRecoveryStatus(error.message);
+        } finally {
+            button.disabled = false;
+            button.textContent = "Resend OTP";
+        }
+    });
+
+    document.getElementById("resetPasswordButton").addEventListener("click", async function () {
+        const button = this;
+        const newPassword = document.getElementById("newPassword").value;
+        const confirmPassword = document.getElementById("confirmNewPassword").value;
+
+        if (!resetToken) {
+            showRecoveryStatus("Please verify your OTP again.");
+            return;
+        }
+
+        if (newPassword.length < 8 || newPassword.length > 72) {
+            showRecoveryStatus("Password must contain 8 to 72 characters.");
+            return;
+        }
+
+        if (newPassword !== confirmPassword) {
+            showRecoveryStatus("Passwords do not match.");
+            return;
+        }
+
+        button.disabled = true;
+        button.textContent = "Resetting...";
+
+        try {
+            const data = await postRecovery("/api/auth/reset-password", {
+                resetToken,
+                newPassword
+            });
+
+            resetToken = null;
+            document.getElementById("newPassword").value = "";
+            document.getElementById("confirmNewPassword").value = "";
+            document.getElementById("recoveryOtp").value = "";
+
+            recoverySection.hidden = true;
+            loginSection.hidden = false;
+            document.getElementById("loginId").value = recoveryLoginId.value;
+            passwordInput.value = "";
+
+            showMessage(data.message, true);
+        } catch (error) {
+            showRecoveryStatus(error.message);
+        } finally {
+            button.disabled = false;
+            button.textContent = "Reset Password";
+        }
+    });
+
+    document.getElementById("backToLogin").addEventListener("click", function (event) {
+        event.preventDefault();
+
+        resetToken = null;
+        recoverySection.hidden = true;
+        loginSection.hidden = false;
+        setRecoveryStep(1);
     });
 </script>
 </body>
