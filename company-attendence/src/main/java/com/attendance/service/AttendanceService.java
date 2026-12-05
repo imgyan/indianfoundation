@@ -48,7 +48,7 @@ public class AttendanceService {
     @Transactional
     public Map<String, Object> checkIn(String employeeId, String ip, String userAgent, Double latitude, Double longitude, Double accuracy) {
 
-        requireValidLocation(latitude, longitude, accuracy);
+        requireValidLocation(latitude, longitude, accuracy, ip, userAgent);
 
         Employee employee = getEmployeeForUpdate(employeeId);
 
@@ -96,7 +96,7 @@ public class AttendanceService {
     @Transactional
     public Map<String, Object> checkOut(String employeeId, String ip, String userAgent, Double latitude, Double longitude, Double accuracy) {
 
-        requireValidLocation(latitude, longitude, accuracy);
+        requireValidLocation(latitude, longitude, accuracy, ip, userAgent);
 
         Employee employee = getEmployeeForUpdate(employeeId);
 
@@ -256,8 +256,10 @@ public class AttendanceService {
                         HttpStatus.NOT_FOUND, "Employee not found."));
     }
 
-    // Both check-in and check-out require a valid GPS reading within 50 metres.
-    private void requireValidLocation(Double latitude, Double longitude, Double accuracy) {
+    // GPS readings above 50m are accepted only from the configured office IP
+    // and a desktop browser. Mobile and all other networks remain GPS-strict.
+    void requireValidLocation(Double latitude, Double longitude, Double accuracy,
+                              String ip, String userAgent) {
         if (latitude == null || longitude == null || accuracy == null) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
@@ -270,10 +272,18 @@ public class AttendanceService {
                     HttpStatus.BAD_REQUEST, "Invalid GPS coordinates. Please try again.");
         }
 
-        if (!Double.isFinite(accuracy) || accuracy < 0 || accuracy > 50) {
+        if (!Double.isFinite(accuracy) || accuracy < 0 || accuracy > 100000) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Invalid GPS accuracy. Please try again.");
+        }
+
+        boolean officeDesktop = isConfiguredOfficeIp(ip)
+                && "Desktop".equals(deviceFrom(userAgent));
+
+        if (accuracy > 50 && !officeDesktop) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "GPS accuracy must be 50 metres or better. Please move to an area with a clearer GPS signal and try again.");
+                    "GPS accuracy must be 50 metres or better. Only an approved office desktop can use the office-network fallback.");
         }
     }
 

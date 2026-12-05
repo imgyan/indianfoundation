@@ -2,6 +2,7 @@ package com.attendance.controller;
 import java.time.LocalDate;
 import java.util.Map;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -20,6 +21,9 @@ import com.attendance.service.AttendanceService;
 public class AttendanceController {
 
     private final AttendanceService attendanceService;
+
+    @Value("${app.attendance.trusted-proxy-address:172.17.0.1}")
+    private String trustedProxyAddress;
 
     public AttendanceController(AttendanceService attendanceService) {
         this.attendanceService = attendanceService;
@@ -44,10 +48,17 @@ public class AttendanceController {
     }
 
     private String clientIp(HttpServletRequest request) {
-        String forwarded = request.getHeader("X-Forwarded-For");
-        if (forwarded != null && !forwarded.isBlank()) return forwarded.split(",")[0].trim();
+        String remoteAddress = request.getRemoteAddr();
+
+        // Only trust X-Real-IP when the request came from our Nginx proxy.
+        if (remoteAddress == null || !remoteAddress.equals(trustedProxyAddress)) {
+            return remoteAddress;
+        }
+
         String realIp = request.getHeader("X-Real-IP");
-        return realIp != null && !realIp.isBlank() ? realIp : request.getRemoteAddr();
+        return realIp != null && !realIp.isBlank()
+                ? realIp.trim()
+                : remoteAddress;
     }
 
     @GetMapping("/today")
