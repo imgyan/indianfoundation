@@ -847,7 +847,7 @@ leave requests, expense claims, and workforce records efficiently.<br><br>
 
 
 
-			if (!await showConfirm("Check in now? Device location must be enabled and GPS accuracy must be 50 metres or better.", {title:"Check in", icon:"◷", okText:"Check in"})) return;
+			if (!await showConfirm("Check in now? Device location must be enabled. Readings above 50 metres are accepted only on the approved office desktop network.", {title:"Check in", icon:"◷", okText:"Check in"})) return;
 
 
 
@@ -920,7 +920,7 @@ leave requests, expense claims, and workforce records efficiently.<br><br>
 
 
 
-			if (!await showConfirm("Check out now? Device location must be enabled and GPS accuracy must be 50 metres or better.", {title:"Check out", icon:"◷", okText:"Check out"})) return;
+			if (!await showConfirm("Check out now? Device location must be enabled. Readings above 50 metres are accepted only on the approved office desktop network.", {title:"Check out", icon:"◷", okText:"Check out"})) return;
 
 
 
@@ -1170,10 +1170,10 @@ function captureAttendanceLocation() {
 		                    return;
 		                }
 		
-		                if (!Number.isFinite(accuracy) || accuracy < 0 || accuracy > 50) {
+		                if (!Number.isFinite(accuracy) || accuracy < 0) {
 		                    reject(new Error("GPS accuracy is " +
 		                        (Number.isFinite(accuracy) ? Math.round(accuracy) + " metres" : "unavailable") +
-		                        ". Accuracy must be 50 metres or better. Move to an open area and try again."));
+		                        ". Please try again."));
 		                    return;
 		                }
 		
