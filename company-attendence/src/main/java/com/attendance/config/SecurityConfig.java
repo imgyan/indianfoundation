@@ -10,70 +10,87 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 
 import com.attendance.security.CustomUserDetailsService;
+import com.attendance.security.SingleActiveSessionFilter;
+import com.attendance.service.ActiveSessionService;
 
 @Configuration
 public class SecurityConfig {
 
-	@Bean
-	public PasswordEncoder passwordEncoder() {
-		return new BCryptPasswordEncoder();
-	}
+    @Bean
+    public PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
+    }
 
-	@Bean
-	public DaoAuthenticationProvider authenticationProvider(CustomUserDetailsService userDetailsService,
-			PasswordEncoder passwordEncoder) {
+    @Bean
+    public DaoAuthenticationProvider authenticationProvider(
+            CustomUserDetailsService userDetailsService,
+            PasswordEncoder passwordEncoder) {
 
-		DaoAuthenticationProvider provider = new DaoAuthenticationProvider(userDetailsService);
-		provider.setPasswordEncoder(passwordEncoder());
+        DaoAuthenticationProvider provider = new DaoAuthenticationProvider(userDetailsService);
+        provider.setPasswordEncoder(passwordEncoder);
+        return provider;
+    }
 
-		return provider;
-	}
+    @Bean
+    public AuthenticationManager authenticationManager(
+            AuthenticationConfiguration configuration) throws Exception {
+        return configuration.getAuthenticationManager();
+    }
 
-	@Bean
-	public AuthenticationManager authenticationManager(AuthenticationConfiguration configuration) throws Exception {
+    @Bean
+    public SecurityContextRepository securityContextRepository() {
+        return new HttpSessionSecurityContextRepository();
+    }
 
-		return configuration.getAuthenticationManager();
-	}
+    @Bean
+    public SecurityFilterChain securityFilterChain(
+            HttpSecurity http,
+            DaoAuthenticationProvider authenticationProvider,
+            SecurityContextRepository securityContextRepository,
+            ActiveSessionService activeSessionService) throws Exception {
 
-	@Bean
-	public SecurityContextRepository securityContextRepository() {
-		return new HttpSessionSecurityContextRepository();
-	}
+        http.authenticationProvider(authenticationProvider)
 
-	@Bean
-	public SecurityFilterChain securityFilterChain(HttpSecurity http, DaoAuthenticationProvider authenticationProvider,
-			SecurityContextRepository securityContextRepository) throws Exception {
+            .csrf(csrf -> csrf
+                .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
+                .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler()))
 
-		http.authenticationProvider(authenticationProvider)
+            .securityContext(context ->
+                context.securityContextRepository(securityContextRepository))
 
-				.csrf(csrf -> csrf.csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
-						.csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler()))
+            .sessionManagement(session ->
+                session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
+                    .sessionFixation(fixation -> fixation.changeSessionId()))
 
-				.securityContext(context -> context.securityContextRepository(securityContextRepository))
+            .addFilterBefore(
+                new SingleActiveSessionFilter(activeSessionService),
+                AuthorizationFilter.class)
 
-				.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
-						.sessionFixation(fixation -> fixation.changeSessionId()))
+            .authorizeHttpRequests(auth -> auth
+                .requestMatchers(
+                    "/", "/index.html", "/login.html", "/dashboard.html",
+                    "/css/**", "/js/**", "/images/*",
+                    "/api/auth/login", "/api/auth/csrf",
+                    "/api/auth/forgot-password",
+                    "/api/auth/verify-reset-otp",
+                    "/api/auth/reset-password",
+                    "/api/theme")
+                .permitAll()
+                .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                .requestMatchers("/api/employee/**", "/api/**")
+                    .hasAnyRole("ADMIN", "EMPLOYEE")
+                .anyRequest().authenticated())
 
-				.authorizeHttpRequests(auth -> auth
-						//.requestMatchers("/api/**").authenticated()
-						.requestMatchers("/", "/index.html", "/login.html", "/dashboard.html", "/css/**", "/js/**", "/images/**",
-								"/api/auth/login", "/api/auth/csrf",
-                                                                "/api/auth/forgot-password",
-                                                                "/api/auth/verify-reset-otp",
-                                                                "/api/auth/reset-password",
-                                                                "/api/theme")
-						.permitAll().requestMatchers("/api/admin/**").hasRole("ADMIN")
-						.requestMatchers("/api/employee/**","/api/**").hasAnyRole("ADMIN", "EMPLOYEE").anyRequest()
-						.authenticated())
+            .formLogin(form -> form.disable())
+            .httpBasic(basic -> basic.disable());
 
-				.formLogin(form -> form.disable()).httpBasic(basic -> basic.disable());
-
-		return http.build();
-	}
+        return http.build();
+    }
 }

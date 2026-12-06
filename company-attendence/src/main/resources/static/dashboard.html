@@ -1564,6 +1564,11 @@ function locationLabelText(label) {
 
 
 
+			if (response.status === 401) {
+				window.location.href = "/login.html";
+				throw new Error("Session expired. Please sign in again.");
+			}
+
 			const contentType = response.headers.get("content-type") || "";
 
 
@@ -3045,6 +3050,8 @@ function locationLabelText(label) {
                 if (window.dashboardHighlightRefreshTimer) clearInterval(window.dashboardHighlightRefreshTimer);
                 window.dashboardHighlightRefreshTimer = setInterval(() => {
                     if (document.visibilityState === "visible" && currentUser) {
+                        // Check whether another device has replaced this session.
+                        api("/api/auth/me").catch(() => {});
                         loadDashboardHighlights(currentUser.role);
                     }
                 }, 20000);
