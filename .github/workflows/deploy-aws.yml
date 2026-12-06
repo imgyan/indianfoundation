@@ -108,15 +108,19 @@ jobs:
             -v "$UPLOADS:/app/uploads" \
             "$IMAGE"
 
-          echo "Checking application startup..."
+          echo "Checking application startup and CSRF endpoint..."
 
           HEALTHY=false
+          HEALTH_BODY=$(mktemp)
 
           for attempt in {1..36}; do
-            STATUS=$(curl -sS -o /dev/null -w "%{http_code}" \
-              --max-time 5 http://127.0.0.1:8888/ || true)
+            : > "$HEALTH_BODY"
 
-            if [[ "$STATUS" =~ ^[2-4][0-9][0-9]$ ]]; then
+            STATUS=$(curl -sS -o "$HEALTH_BODY" -w "%{http_code}" \
+              --max-time 5 http://127.0.0.1:8888/api/auth/csrf || true)
+
+            if [ "$STATUS" = "200" ] && \
+               grep -Eq '"token"[[:space:]]*:[[:space:]]*"[^"]+"' "$HEALTH_BODY"; then
               HEALTHY=true
               break
             fi
@@ -124,10 +128,15 @@ jobs:
             sleep 5
           done
 
+          rm -f "$HEALTH_BODY"
+
           if [ "$HEALTHY" != "true" ]; then
+            echo "Health check failed: CSRF endpoint did not return HTTP 200 with a token."
             docker logs --tail 100 "$CONTAINER" || true
             exit 1
           fi
+
+          echo "Health check passed: CSRF endpoint returned HTTP 200 with a token."
 
           trap - ERR
 

@@ -256,14 +256,19 @@ public class AttendanceService {
                         HttpStatus.NOT_FOUND, "Employee not found."));
     }
 
-    // GPS readings above 50m are accepted only from the configured office IP
-    // and a desktop browser. Mobile and all other networks remain GPS-strict.
+    // Approved office IP takes priority over GPS for this attendance event.
+    // All other networks require valid GPS with accuracy of 50m or better.
     void requireValidLocation(Double latitude, Double longitude, Double accuracy,
                               String ip, String userAgent) {
+
+        if (isConfiguredOfficeIp(ip)) {
+            return;
+        }
+
         if (latitude == null || longitude == null || accuracy == null) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "Location is required. Please enable device location and allow browser location access.");
+                    "GPS location is required outside the approved office network. Please allow browser location access.");
         }
 
         if (!Double.isFinite(latitude) || latitude < -90 || latitude > 90
@@ -277,13 +282,10 @@ public class AttendanceService {
                     HttpStatus.BAD_REQUEST, "Invalid GPS accuracy. Please try again.");
         }
 
-        boolean officeDesktop = isConfiguredOfficeIp(ip)
-                && "Desktop".equals(deviceFrom(userAgent));
-
-        if (accuracy > 50 && !officeDesktop) {
+        if (accuracy > 50) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "GPS accuracy must be 50 metres or better. Only an approved office desktop can use the office-network fallback.");
+                    "GPS accuracy must be 50 metres or better outside the approved office network.");
         }
     }
 
