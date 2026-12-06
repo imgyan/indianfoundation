@@ -51,8 +51,24 @@ class AttendanceLocationValidationTest {
     }
 
     @Test
-    void nonOfficeIpShouldRejectAccuracyAbove50Metres() {
-        assertRejected("203.0.113.10", 23.325587, 85.301383, 55.0);
+    void nonOfficeIpShouldAcceptAccuracy55Metres() {
+        assertDoesNotThrow(() ->
+                service.requireValidLocation(
+                        23.325587, 85.301383, 55.0,
+                        "203.0.113.10", "Desktop"));
+    }
+
+    @Test
+    void nonOfficeIpShouldAcceptAccuracyExactly70Metres() {
+        assertDoesNotThrow(() ->
+                service.requireValidLocation(
+                        23.325587, 85.301383, 70.0,
+                        "203.0.113.10", "Desktop"));
+    }
+
+    @Test
+    void nonOfficeIpShouldRejectAccuracyAbove70Metres() {
+        assertRejected("203.0.113.10", 23.325587, 85.301383, 70.01);
     }
 
     @Test
