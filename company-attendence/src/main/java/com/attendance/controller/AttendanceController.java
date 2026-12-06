@@ -83,6 +83,28 @@ public class AttendanceController {
                         authentication.getName(), from, to));
     }
 
+
+    @GetMapping("/admin/reports/analytics")
+    public ResponseEntity<?> adminReportAnalytics(
+            Authentication authentication,
+            @RequestParam(name = "from")
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+            LocalDate from,
+            @RequestParam(name = "to")
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+            LocalDate to) {
+
+        if (authentication.getAuthorities().stream()
+                .noneMatch(authority ->
+                        authority.getAuthority().equals("ROLE_ADMIN"))) {
+            return ResponseEntity.status(403)
+                    .body(Map.of("message", "Admin access required."));
+        }
+
+        return ResponseEntity.ok(
+                attendanceService.getAttendanceAnalytics(from, to));
+    }
+
     @GetMapping("/admin/reports")
     public ResponseEntity<?> adminReports(
             Authentication authentication,
