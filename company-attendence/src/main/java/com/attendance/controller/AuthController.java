@@ -82,12 +82,16 @@ public class AuthController {
         }
 
         HttpSession newSession = null;
+        String employeeId = null;
+        boolean activeSessionActivationAttempted = false;
 
         try {
             Employee employee = employeeRepository
                     .findByEmployeeId(authentication.getName())
                     .orElseThrow(() ->
                             new IllegalStateException("Authenticated employee not found"));
+
+            employeeId = employee.getEmployeeId();
 
             // Only after successful authentication, replace this browser's old session.
             HttpSession oldSession = httpRequest.getSession(false);
@@ -105,6 +109,10 @@ public class AuthController {
             // Give this login a fresh session ID.
             newSession = httpRequest.getSession(true);
 
+            // Register the new session before persisting its authenticated context.
+            activeSessionActivationAttempted = true;
+            activeSessionService.activate(employeeId, newSession.getId());
+
             SecurityContext context =
                     SecurityContextHolder.createEmptyContext();
 
@@ -113,11 +121,6 @@ public class AuthController {
 
             securityContextRepository.saveContext(
                     context, httpRequest, httpResponse);
-
-            // Register the new session as the only active session for this account.
-            activeSessionService.activate(
-                    employee.getEmployeeId(),
-                    newSession.getId());
 
             return ResponseEntity.ok(Map.of(
                     "message", "Login successful",
@@ -128,6 +131,18 @@ public class AuthController {
 
         } catch (Exception ex) {
             SecurityContextHolder.clearContext();
+
+            // Clean up only this attempted session. Never remove a newer login.
+            if (activeSessionActivationAttempted
+                    && employeeId != null
+                    && newSession != null) {
+                try {
+                    activeSessionService.removeIfCurrent(
+                            employeeId, newSession.getId());
+                } catch (Exception cleanupException) {
+                    // Preserve the original login failure.
+                }
+            }
 
             if (newSession != null) {
                 try {
