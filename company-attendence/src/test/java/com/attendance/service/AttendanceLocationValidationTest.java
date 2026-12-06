@@ -12,15 +12,6 @@ class AttendanceLocationValidationTest {
 
     private static final String OFFICE_IP = "49.47.130.241";
 
-    private static final String DESKTOP_UA =
-            "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120.0 Safari/537.36";
-
-    private static final String MOBILE_UA =
-            "Mozilla/5.0 (Linux; Android 14; Pixel) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36";
-
-    private static final String TABLET_UA =
-            "Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15";
-
     private AttendanceService service;
 
     @BeforeEach
@@ -33,62 +24,69 @@ class AttendanceLocationValidationTest {
     }
 
     @Test
-    void officeDesktopShouldAcceptAccuracyAbove50Metres() {
+    void officeIpShouldAcceptMissingGps() {
+        assertDoesNotThrow(() ->
+                service.requireValidLocation(null, null, null, OFFICE_IP, "Mobile"));
+    }
+
+    @Test
+    void officeIpShouldAcceptMobileAccuracyAbove50Metres() {
         assertDoesNotThrow(() ->
                 service.requireValidLocation(
-                        23.3467, 85.3224, 55.0,
-                        OFFICE_IP, DESKTOP_UA));
+                        23.3467, 85.3224, 55.0, OFFICE_IP, "Mobile"));
     }
 
     @Test
-    void officeDesktopShouldAcceptAccuracyExactly50Metres() {
+    void officeIpShouldAcceptDesktopWithoutGps() {
+        assertDoesNotThrow(() ->
+                service.requireValidLocation(null, null, null, OFFICE_IP, "Desktop"));
+    }
+
+    @Test
+    void nonOfficeIpShouldAcceptAccuracyExactly50Metres() {
         assertDoesNotThrow(() ->
                 service.requireValidLocation(
-                        23.3467, 85.3224, 50.0,
-                        OFFICE_IP, DESKTOP_UA));
+                        23.325587, 85.301383, 50.0,
+                        "203.0.113.10", "Desktop"));
     }
 
     @Test
-    void officeMobileShouldRejectAccuracyAbove50Metres() {
-        assertRejected(OFFICE_IP, MOBILE_UA, 55.0);
+    void nonOfficeIpShouldRejectAccuracyAbove50Metres() {
+        assertRejected("203.0.113.10", 23.325587, 85.301383, 55.0);
     }
 
     @Test
-    void nonOfficeDesktopShouldRejectAccuracyAbove50Metres() {
-        assertRejected("203.0.113.10", DESKTOP_UA, 55.0);
+    void nonOfficeIpShouldRejectMissingGps() {
+        assertRejected("203.0.113.10", null, null, null);
     }
 
     @Test
-    void officeTabletShouldRejectAccuracyAbove50Metres() {
-        assertRejected(OFFICE_IP, TABLET_UA, 55.0);
+    void nonOfficeIpShouldRejectInvalidLatitude() {
+        assertRejected("203.0.113.10", 91.0, 85.301383, 10.0);
     }
 
     @Test
-    void anyDeviceShouldRejectAccuracyAboveAllowedLimit() {
-        assertRejected(OFFICE_IP, DESKTOP_UA, 100001.0);
+    void nonOfficeIpShouldRejectInvalidLongitude() {
+        assertRejected("203.0.113.10", 23.325587, 181.0, 10.0);
     }
 
     @Test
-    void anyDeviceShouldRejectInvalidCoordinates() {
-        assertThrows(ResponseStatusException.class, () ->
-                service.requireValidLocation(
-                        91.0, 85.3224, 10.0,
-                        OFFICE_IP, DESKTOP_UA));
+    void nonOfficeIpShouldRejectNegativeAccuracy() {
+        assertRejected("203.0.113.10", 23.325587, 85.301383, -1.0);
     }
 
     @Test
-    void anyDeviceShouldRejectMissingLocation() {
-        assertThrows(ResponseStatusException.class, () ->
-                service.requireValidLocation(
-                        null, 85.3224, 10.0,
-                        OFFICE_IP, DESKTOP_UA));
+    void nonOfficeIpShouldRejectAccuracyAboveMaximum() {
+        assertRejected("203.0.113.10", 23.325587, 85.301383, 100001.0);
     }
 
-    private void assertRejected(String ip, String userAgent, double accuracy) {
+    private void assertRejected(
+            String ip, Double latitude, Double longitude, Double accuracy) {
+
         ResponseStatusException exception = assertThrows(
                 ResponseStatusException.class,
                 () -> service.requireValidLocation(
-                        23.3467, 85.3224, accuracy, ip, userAgent));
+                        latitude, longitude, accuracy, ip, "Desktop"));
 
         assertEquals(400, exception.getStatusCode().value());
     }
