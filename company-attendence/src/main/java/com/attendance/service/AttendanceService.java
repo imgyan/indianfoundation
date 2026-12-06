@@ -282,10 +282,10 @@ public class AttendanceService {
                     HttpStatus.BAD_REQUEST, "Invalid GPS accuracy. Please try again.");
         }
 
-        if (accuracy > 50) {
+        if (accuracy > 70) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "GPS accuracy must be 50 metres or better outside the approved office network.");
+                    "GPS accuracy must be 70 metres or better outside the approved office network.");
         }
     }
 
