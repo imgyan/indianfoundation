@@ -244,6 +244,278 @@ public class AttendanceService {
                 .toList();
     }
 
+
+    /**
+     * Builds management analytics from attendance sessions.
+     * Employee snapshots are used when an employee account has been deleted.
+     */
+    @Transactional(readOnly = true)
+    public Map<String, Object> getAttendanceAnalytics(
+            LocalDate from, LocalDate to) {
+
+        if (from == null || to == null || to.isBefore(from)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Please provide a valid date range.");
+        }
+
+        if (Duration.between(from.atStartOfDay(),
+                to.plusDays(1).atStartOfDay()).toDays() > 366) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Maximum report range is 366 days.");
+        }
+
+        List<AttendanceSession> sessions =
+                attendanceRepository
+                .findByCheckInGreaterThanEqualAndCheckInLessThanOrderByCheckInAsc(
+                        from.atStartOfDay(),
+                        to.plusDays(1).atStartOfDay());
+
+        Map<String, Map<String, Object>> employees = new LinkedHashMap<>();
+        Map<String, Set<LocalDate>> employeePresentDays = new LinkedHashMap<>();
+        Map<String, Set<String>> employeeDepartments = new LinkedHashMap<>();
+        Map<String, Map<String, Object>> departments = new LinkedHashMap<>();
+        Map<String, Map<String, Object>> daily = new LinkedHashMap<>();
+        Map<String, Set<String>> dailyEmployees = new LinkedHashMap<>();
+
+        long completedSessions = 0;
+        long openSessions = 0;
+        long totalMinutes = 0;
+        long automaticCheckouts = 0;
+
+        for (AttendanceSession session : sessions) {
+            Employee linkedEmployee = session.getEmployee();
+
+            // Attendance snapshots represent the employee's details at check-in.
+            // Use current profile values only for legacy records with missing snapshots.
+            String employeeId = safe(session.getEmployeeIdSnapshot());
+            if (employeeId.isBlank() && linkedEmployee != null) {
+                employeeId = safe(linkedEmployee.getEmployeeId());
+            }
+
+            String employeeName = safe(session.getEmployeeNameSnapshot());
+            if (employeeName.isBlank() && linkedEmployee != null) {
+                employeeName = safe(linkedEmployee.getName());
+            }
+
+            String department = safe(session.getEmployeeDepartmentSnapshot());
+            if (department.isBlank() && linkedEmployee != null) {
+                department = safe(linkedEmployee.getDepartment());
+            }
+
+            if (employeeId.isBlank()) employeeId = "UNKNOWN-" + session.getId();
+            if (employeeName.isBlank()) employeeName = "Unknown employee";
+            if (department.isBlank()) department = "Unassigned";
+
+            final String reportEmployeeId = employeeId;
+            final String reportEmployeeName = employeeName;
+            final String reportDepartment = department;
+
+            LocalDate date = session.getCheckIn().toLocalDate();
+            String dateKey = date.toString();
+            employeePresentDays.computeIfAbsent(
+                    employeeId, key -> new java.util.HashSet<>()).add(date);
+            employeeDepartments.computeIfAbsent(
+                    employeeId, key -> new java.util.HashSet<>()).add(department);
+
+            boolean completed = session.getCheckOut() != null;
+            long minutes = completed ? session.getDurationMinutes() : 0L;
+            boolean automatic = completed
+                    && "AUTOMATIC".equalsIgnoreCase(session.getCheckOutType());
+
+            if (completed) {
+                completedSessions++;
+                totalMinutes += minutes;
+            } else {
+                openSessions++;
+            }
+
+            if (automatic) automaticCheckouts++;
+
+            Map<String, Object> employee = employees.computeIfAbsent(
+                    employeeId, key -> {
+                        Map<String, Object> row = new LinkedHashMap<>();
+                        row.put("employeeId", reportEmployeeId);
+                        row.put("employeeName", reportEmployeeName);
+                        row.put("department", reportDepartment);
+                        row.put("daysPresent", 0L);
+                        row.put("sessions", 0L);
+                        row.put("completedSessions", 0L);
+                        row.put("openSessions", 0L);
+                        row.put("totalMinutes", 0L);
+                        row.put("automaticCheckouts", 0L);
+                        return row;
+                    });
+
+            employee.put("sessions", (Long) employee.get("sessions") + 1L);
+            if (completed) {
+                employee.put("completedSessions",
+                        (Long) employee.get("completedSessions") + 1L);
+                employee.put("totalMinutes",
+                        (Long) employee.get("totalMinutes") + minutes);
+            } else {
+                employee.put("openSessions",
+                        (Long) employee.get("openSessions") + 1L);
+            }
+            if (automatic) {
+                employee.put("automaticCheckouts",
+                        (Long) employee.get("automaticCheckouts") + 1L);
+            }
+
+            Map<String, Object> departmentRow = departments.computeIfAbsent(
+                    department, key -> {
+                        Map<String, Object> row = new LinkedHashMap<>();
+                        row.put("department", reportDepartment);
+                        row.put("sessions", 0L);
+                        row.put("completedSessions", 0L);
+                        row.put("openSessions", 0L);
+                        row.put("totalMinutes", 0L);
+                        row.put("automaticCheckouts", 0L);
+                        row.put("employeeIds", new java.util.HashSet<String>());
+                        return row;
+                    });
+
+            departmentRow.put("sessions",
+                    (Long) departmentRow.get("sessions") + 1L);
+            if (completed) {
+                departmentRow.put("completedSessions",
+                        (Long) departmentRow.get("completedSessions") + 1L);
+                departmentRow.put("totalMinutes",
+                        (Long) departmentRow.get("totalMinutes") + minutes);
+            } else {
+                departmentRow.put("openSessions",
+                        (Long) departmentRow.get("openSessions") + 1L);
+            }
+            if (automatic) {
+                departmentRow.put("automaticCheckouts",
+                        (Long) departmentRow.get("automaticCheckouts") + 1L);
+            }
+
+            @SuppressWarnings("unchecked")
+            Set<String> departmentEmployeeIds =
+                    (Set<String>) departmentRow.get("employeeIds");
+            departmentEmployeeIds.add(employeeId);
+
+            Map<String, Object> day = daily.computeIfAbsent(
+                    dateKey, key -> {
+                        Map<String, Object> row = new LinkedHashMap<>();
+                        row.put("date", dateKey);
+                        row.put("sessions", 0L);
+                        row.put("completedSessions", 0L);
+                        row.put("openSessions", 0L);
+                        row.put("totalMinutes", 0L);
+                        row.put("employeeCount", 0L);
+                        return row;
+                    });
+
+            day.put("sessions", (Long) day.get("sessions") + 1L);
+            if (completed) {
+                day.put("completedSessions",
+                        (Long) day.get("completedSessions") + 1L);
+                day.put("totalMinutes",
+                        (Long) day.get("totalMinutes") + minutes);
+            } else {
+                day.put("openSessions", (Long) day.get("openSessions") + 1L);
+            }
+
+            dailyEmployees.computeIfAbsent(
+                    dateKey, key -> new java.util.HashSet<>()).add(employeeId);
+        }
+
+        for (Map.Entry<String, Map<String, Object>> entry : employees.entrySet()) {
+            Map<String, Object> row = entry.getValue();
+            long daysPresent = employeePresentDays
+                    .getOrDefault(entry.getKey(), java.util.Collections.emptySet())
+                    .size();
+
+            row.put("daysPresent", (long) daysPresent);
+
+            Set<String> historicalDepartments = employeeDepartments
+                    .getOrDefault(entry.getKey(), java.util.Collections.emptySet());
+            row.put("department", historicalDepartments.size() > 1
+                    ? "Multiple departments"
+                    : historicalDepartments.stream().findFirst().orElse("Unassigned"));
+
+            long minutes = (Long) row.get("totalMinutes");
+            row.put("averageMinutesPerPresentDay",
+                    daysPresent == 0 ? 0L
+                            : Math.round(minutes / (double) daysPresent));
+        }
+
+        for (Map.Entry<String, Map<String, Object>> entry : departments.entrySet()) {
+            Map<String, Object> row = entry.getValue();
+            @SuppressWarnings("unchecked")
+            Set<String> ids = (Set<String>) row.remove("employeeIds");
+            row.put("employeeCount", ids.size());
+        }
+
+        for (Map.Entry<String, Map<String, Object>> entry : daily.entrySet()) {
+            entry.getValue().put(
+                    "employeeCount",
+                    (long) dailyEmployees.get(entry.getKey()).size());
+        }
+
+        Map<String, Object> overview = new LinkedHashMap<>();
+        overview.put("totalSessions", (long) sessions.size());
+        overview.put("uniqueEmployees", employees.size());
+        overview.put("completedSessions", completedSessions);
+        overview.put("openSessions", openSessions);
+        overview.put("totalMinutes", totalMinutes);
+        overview.put("totalHours", Math.round(totalMinutes / 60.0 * 100.0) / 100.0);
+        overview.put("averageMinutesPerCompletedSession",
+                completedSessions == 0 ? 0L
+                        : Math.round(totalMinutes / (double) completedSessions));
+        overview.put("automaticCheckouts", automaticCheckouts);
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("from", from.toString());
+        result.put("to", to.toString());
+        result.put("overview", overview);
+        result.put("employees", new java.util.ArrayList<>(employees.values()));
+        result.put("departments", new java.util.ArrayList<>(departments.values()));
+        result.put("dailyTrend", new java.util.ArrayList<>(daily.values()));
+        List<Map<String, Object>> analyticsSessions = sessions.stream()
+                .map(session -> {
+                    Map<String, Object> row =
+                            new LinkedHashMap<>(sessionResponse(session));
+                    Employee linkedEmployee = session.getEmployee();
+
+                    String historicalEmployeeId =
+                            safe(session.getEmployeeIdSnapshot());
+                    if (historicalEmployeeId.isBlank() && linkedEmployee != null) {
+                        historicalEmployeeId =
+                                safe(linkedEmployee.getEmployeeId());
+                    }
+
+                    String historicalEmployeeName =
+                            safe(session.getEmployeeNameSnapshot());
+                    if (historicalEmployeeName.isBlank() && linkedEmployee != null) {
+                        historicalEmployeeName = safe(linkedEmployee.getName());
+                    }
+
+                    String historicalDepartment =
+                            safe(session.getEmployeeDepartmentSnapshot());
+                    if (historicalDepartment.isBlank() && linkedEmployee != null) {
+                        historicalDepartment =
+                                safe(linkedEmployee.getDepartment());
+                    }
+
+                    row.put("employeeId", historicalEmployeeId.isBlank()
+                            ? "UNKNOWN-" + session.getId() : historicalEmployeeId);
+                    row.put("employeeName", historicalEmployeeName.isBlank()
+                            ? "Unknown employee" : historicalEmployeeName);
+                    row.put("department", historicalDepartment.isBlank()
+                            ? "Unassigned" : historicalDepartment);
+                    return row;
+                })
+                .toList();
+
+        result.put("sessions", analyticsSessions);
+
+        return result;
+    }
+
     private Employee getEmployeeForUpdate(String employeeId) {
 
         Employee employee = employeeRepository
