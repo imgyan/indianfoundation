@@ -7,6 +7,7 @@ import com.attendance.repository.ExpenseRepository;
 import com.attendance.repository.LeaveRequestRepository;
 import com.attendance.service.NotificationService;
 import com.attendance.service.EmployeeFileService;
+import com.attendance.service.TaskService;
 import com.attendance.entity.AttendanceSession;
 import com.attendance.entity.Expense;
 import com.attendance.entity.LeaveRequest;
@@ -45,12 +46,14 @@ public class EmployeeController {
     private final LeaveRequestRepository leaveRepository;
     private final NotificationService notificationService;
     private final EmployeeFileService employeeFileService;
+    private final TaskService taskService;
 
     public EmployeeController(EmployeeRepository employeeRepository, PasswordEncoder passwordEncoder,
             AttendanceSessionRepository attendanceRepository, ExpenseRepository expenseRepository,
             LeaveRequestRepository leaveRepository,
             NotificationService notificationService,
-            EmployeeFileService employeeFileService) {
+            EmployeeFileService employeeFileService,
+            TaskService taskService) {
         this.employeeRepository = employeeRepository;
         this.passwordEncoder = passwordEncoder;
         this.attendanceRepository = attendanceRepository;
@@ -58,6 +61,7 @@ public class EmployeeController {
         this.leaveRepository = leaveRepository;
         this.notificationService = notificationService;
         this.employeeFileService = employeeFileService;
+        this.taskService = taskService;
     }
 
 	@GetMapping
@@ -241,13 +245,16 @@ public class EmployeeController {
         // Preserve employee documents and remove the profile photo after commit.
         employeeFileService.preserveFilesForPermanentDeletion(employee);
 
+        // Preserve task assignment history before deleting the employee account.
+        taskService.detachEmployeeAssignments(id);
+
         // Detach notifications before deleting the employee to avoid FK violations.
         notificationService.detachEmployeeNotifications(id);
 
         employeeRepository.delete(employee);
         employeeRepository.flush();
         return ResponseEntity.ok(Map.of(
-            "message", "Employee account permanently deleted. Attendance, leave and expense history has been preserved."
+            "message", "Employee account permanently deleted. Attendance, leave, expense and task history has been preserved."
         ));
     }
 
