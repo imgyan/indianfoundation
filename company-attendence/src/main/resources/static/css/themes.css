@@ -1456,3 +1456,42 @@ tr:hover td {
         max-height: calc(72vh - 65px);
     }
 }
+
+
+/* Compact icon-only theme selector in the sidebar footer */
+.sidebar-bottom {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.sidebar-theme-switcher {
+    display: flex;
+    width: fit-content;
+    max-width: 100%;
+    align-self: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 5px;
+    border-radius: 13px;
+}
+
+.sidebar-theme-switcher .theme-btn {
+    width: 38px;
+    height: 36px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 17px;
+    border-radius: 9px;
+}
+
+.sidebar-theme-switcher .theme-btn:focus-visible {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 2px;
+}
+
+.sidebar-bottom > .nav {
+    width: 100%;
+}

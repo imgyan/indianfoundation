@@ -224,6 +224,13 @@ public class ExpenseService {
 
 			Expense saved = expenseRepository.save(expense);
 
+			notificationService.notifyAdminSubmission(
+					employee,
+					"EXPENSE",
+					saved.getId(),
+					saved.getTitle() + " - " + saved.getAmount()
+			);
+
 			return toResponse(saved);
 
 		} catch (Exception ex) {

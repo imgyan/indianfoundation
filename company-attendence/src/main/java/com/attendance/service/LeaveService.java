@@ -120,6 +120,13 @@ public class LeaveService {
 
         leaveRepository.save(request);
 
+        notificationService.notifyAdminSubmission(
+            employee,
+            "LEAVE",
+            request.getId(),
+            request.getLeaveType() + " (" + startDate + " to " + endDate + ")"
+        );
+
         return toResponse(request);
     }
 
