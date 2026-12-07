@@ -47,8 +47,6 @@ class AttendanceSelfieTest {
 
     @Test
     void mandatorySelfieShouldRejectCheckInWhenMissing() {
-        ReflectionTestUtils.setField(service, "selfieRequired", true);
-
         ResponseStatusException exception = assertThrows(
                 ResponseStatusException.class,
                 () -> service.checkIn(
@@ -62,38 +60,16 @@ class AttendanceSelfieTest {
     }
 
     @Test
-    void optionalSelfieShouldAllowCheckInWithoutImage() {
-        Employee employee = new Employee();
-        employee.setId(1L);
-        employee.setEmployeeId("EMP001");
-        employee.setName("Test Employee");
-        employee.setActive(true);
+    void checkOutShouldRejectMissingSelfie() {
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> service.checkOut(
+                        "EMP001", "49.47.130.241", "Desktop",
+                        null, null, null));
 
-        when(employeeRepository.findByEmployeeId("EMP001"))
-                .thenReturn(Optional.of(employee));
-        when(employeeRepository.findById(1L))
-                .thenReturn(Optional.of(employee));
-        when(attendanceRepository.existsOpenSessionForEmployee(1L))
-                .thenReturn(false);
-        when(attendanceRepository.saveAndFlush(any(AttendanceSession.class)))
-                .thenAnswer(invocation -> {
-                    AttendanceSession session = invocation.getArgument(0);
-                    session.setId(10L);
-                    return session;
-                });
-
-        var result = service.checkIn(
-                "EMP001", "49.47.130.241", "Desktop",
-                null, null, null);
-
-        assertEquals("Check-in successful.", result.get("message"));
-        verify(attendanceRepository, times(1))
-                .saveAndFlush(any(AttendanceSession.class));
-
-        var captor = org.mockito.ArgumentCaptor.forClass(AttendanceSession.class);
-        verify(attendanceRepository).saveAndFlush(captor.capture());
-        assertNull(captor.getValue().getCheckInSelfiePath());
-        assertTrue(Files.notExists(tempDir.resolve("unused.jpg")));
+        assertEquals(400, exception.getStatusCode().value());
+        assertTrue(exception.getReason().contains("selfie is required"));
+        verifyNoInteractions(employeeRepository, attendanceRepository);
     }
 
     @Test
@@ -185,6 +161,27 @@ class AttendanceSelfieTest {
                 .thenReturn(Optional.of(session));
 
         byte[] actualImage = service.getCheckInSelfie(
+                10L, "ADMIN001", true);
+
+        assertArrayEquals(expectedImage, actualImage);
+    }
+
+    @Test
+    void adminShouldBeAbleToRetrieveStoredCheckOutSelfie() throws Exception {
+        String filename = "123e4567-e89b-12d3-a456-426614174000.jpg";
+        byte[] expectedImage = new byte[] {
+                (byte) 0xff, (byte) 0xd8, 4, 5, 6, (byte) 0xff, (byte) 0xd9
+        };
+
+        Files.write(tempDir.resolve(filename), expectedImage);
+
+        AttendanceSession session = new AttendanceSession();
+        session.setCheckOutSelfiePath(filename);
+
+        when(attendanceRepository.findById(10L))
+                .thenReturn(Optional.of(session));
+
+        byte[] actualImage = service.getCheckOutSelfie(
                 10L, "ADMIN001", true);
 
         assertArrayEquals(expectedImage, actualImage);
