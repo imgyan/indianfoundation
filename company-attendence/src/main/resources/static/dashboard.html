@@ -230,6 +230,49 @@ leave requests, expense claims, and workforce records efficiently.<br><br>
                     <h2>My Profile</h2>
                     <p>View and update your personal account information.</p>
                 </div>
+                <div class="dashboard-card employee-files-card">
+                    <h3>Profile Photo</h3>
+                    <div class="employee-photo-layout">
+                        <div class="employee-photo-preview">
+                            <img id="myProfilePhoto" class="hidden" alt="My profile photo">
+                            <div id="myProfilePhotoPlaceholder">No photo uploaded</div>
+                        </div>
+                        <div class="employee-file-controls">
+                            <form id="myPhotoForm" onsubmit="uploadMyPhoto(event)">
+                                <div class="form-group">
+                                    <label for="myPhotoFile">Choose photo (JPG or PNG, maximum 1 MB)</label>
+                                    <input type="file" id="myPhotoFile" accept=".jpg,.jpeg,.png,image/jpeg,image/png" required>
+                                </div>
+                                <div class="form-actions">
+                                    <button type="submit" class="btn">Upload / Replace Photo</button>
+                                    <button type="button" class="btn btn-danger" id="deleteMyPhotoButton"
+                                            onclick="deleteMyPhoto()" disabled>Delete Photo</button>
+                                </div>
+                            </form>
+                            <p class="notice" id="myPhotoMessage" aria-live="polite"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="dashboard-card employee-files-card">
+                    <h3>My Documents</h3>
+                    <p class="employee-file-help">PDF, JPG, JPEG or PNG. Maximum file size: 500 KB.</p>
+                    <form id="myDocumentForm" onsubmit="uploadMyDocument(event)">
+                        <div class="form-group">
+                            <label for="myDocumentFile">Choose document</label>
+                            <input type="file" id="myDocumentFile"
+                                   accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required>
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" class="btn">Upload Document</button>
+                        </div>
+                    </form>
+                    <p class="notice" id="myDocumentMessage" aria-live="polite"></p>
+                    <div id="myDocumentsList" class="employee-documents-list">
+                        <p>Loading documents...</p>
+                    </div>
+                </div>
+
                 <div class="dashboard-card">
                     <h3>Personal Information</h3>
                     <form id="profileForm" onsubmit="updateMyProfile(event)">
@@ -297,6 +340,51 @@ leave requests, expense claims, and workforce records efficiently.<br><br>
                             <button class="btn btn-light" type="button" onclick="closeEmployeeForm()">Cancel</button>
                         </div>
                     </form>
+
+                <div class="panel hidden" id="adminEmployeeFilesPanel">
+                    <div class="panel-head">
+                        <div>
+                            <h3>Employee Files</h3>
+                            <small id="adminEmployeeFilesTitle">Manage employee photo and documents</small>
+                        </div>
+                        <button class="btn btn-light" type="button" onclick="closeEmployeeFiles()">Close</button>
+                    </div>
+
+                    <div class="employee-files-card">
+                        <h4>Profile Photo</h4>
+                        <div class="employee-photo-layout">
+                            <div class="employee-photo-preview">
+                                <img id="adminEmployeePhoto" class="hidden" alt="Employee profile photo">
+                                <div id="adminEmployeePhotoPlaceholder">No photo uploaded</div>
+                            </div>
+                            <div class="employee-file-controls">
+                                <form id="adminEmployeePhotoForm" onsubmit="uploadAdminEmployeePhoto(event)">
+                                    <label for="adminEmployeePhotoInput">Upload or replace photo</label>
+                                    <input id="adminEmployeePhotoInput" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" required>
+                                    <small class="employee-file-help">JPG, JPEG or PNG. Maximum 1 MB.</small>
+                                    <button class="btn" type="submit">Upload Photo</button>
+                                </form>
+                                <button class="btn btn-light" id="adminDeleteEmployeePhotoBtn" type="button"
+                                    onclick="deleteAdminEmployeePhoto()" disabled>Delete Photo</button>
+                            </div>
+                        </div>
+                        <div id="adminEmployeePhotoMessage" class="message" aria-live="polite"></div>
+                    </div>
+
+                    <div class="employee-files-card">
+                        <h4>Employee Documents</h4>
+                        <form id="adminEmployeeDocumentForm" onsubmit="uploadAdminEmployeeDocument(event)">
+                            <label for="adminEmployeeDocumentInput">Upload a document</label>
+                            <input id="adminEmployeeDocumentInput" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required>
+                            <small class="employee-file-help">PDF, JPG, JPEG or PNG. Maximum 500 KB.</small>
+                            <button class="btn" type="submit">Upload Document</button>
+                        </form>
+                        <div id="adminEmployeeDocumentMessage" class="message" aria-live="polite"></div>
+                        <div id="adminEmployeeDocumentsList" class="employee-documents-list">
+                            <div class="employee-file-empty">Loading documents...</div>
+                        </div>
+                    </div>
+                </div>
                 </div>
             </section>
 
@@ -310,14 +398,18 @@ leave requests, expense claims, and workforce records efficiently.<br><br>
                 <div class="panel">
                     <div class="panel-head"><h3>Attendance Action</h3></div>
                     <p class="notice" id="attendanceMessage">Check in when you start working.</p>
-                    <div style="margin:12px 0;max-width:420px">
-                        <small style="display:block;opacity:.8">A live camera selfie is required for both check-in and check-out. Gallery uploads are not accepted.</small>
+                    <div class="attendance-selfie-guidance">
+                        <small>A live camera selfie is required for both check-in and check-out. Gallery uploads are not accepted.</small>
                         <small id="attendanceSelfieStatus" aria-live="polite"></small>
                     </div>
-                    <div class="form-actions">
-                        <button class="btn" id="checkInBtn" onclick="checkIn()">Check In</button>
-                        <button class="btn btn-danger" id="checkOutBtn" onclick="checkOut()">Check Out</button>
-                        <button class="btn btn-light" onclick="loadTodayAttendance()">Refresh</button>
+                    <div class="attendance-action-layout">
+                        <div class="attendance-primary-actions">
+                            <button class="btn attendance-check-in" id="checkInBtn" onclick="checkIn()">Check In</button>
+                            <button class="btn btn-danger attendance-check-out" id="checkOutBtn" onclick="checkOut()">Check Out</button>
+                        </div>
+                        <div class="attendance-refresh-action">
+                            <button class="btn btn-light" type="button" onclick="loadTodayAttendance()">Refresh</button>
+                        </div>
                     </div>
                 </div>
                 <div class="panel">
@@ -2408,7 +2500,168 @@ function exportAdminAttendanceSummaryCSV() {
 
 
 				const expenses = await expenseRequest("/api/expenses/admin/all");
-                adminExpenseRecords = Array.isArray(expenses) ? expenses : [];
+                adminExpenseRecords = Array.isArray(expenses) ?
+                // ================= EMPLOYEE PROFILE FILES =================
+
+                async function loadMyPhoto() {
+                    const image = document.getElementById("myProfilePhoto");
+                    const placeholder = document.getElementById("myProfilePhotoPlaceholder");
+                    const deleteButton = document.getElementById("deleteMyPhotoButton");
+
+                    image.onload = () => {
+                        image.classList.remove("hidden");
+                        placeholder.classList.add("hidden");
+                        deleteButton.disabled = false;
+                    };
+                    image.onerror = () => {
+                        image.classList.add("hidden");
+                        placeholder.classList.remove("hidden");
+                        deleteButton.disabled = true;
+                    };
+                    image.src = "/api/profile/me/photo?v=" + Date.now();
+                }
+
+                async function uploadMyPhoto(event) {
+                    event.preventDefault();
+                    const input = document.getElementById("myPhotoFile");
+                    const message = document.getElementById("myPhotoMessage");
+                    const file = input.files && input.files[0];
+
+                    if (!file) {
+                        message.textContent = "Please choose a photo.";
+                        return;
+                    }
+                    if (file.size > 1024 * 1024) {
+                        message.textContent = "Photo must be 1 MB or smaller.";
+                        return;
+                    }
+                    if (!["jpg", "jpeg", "png"].includes(file.name.split(".").pop().toLowerCase())) {
+                        message.textContent = "Only JPG and PNG photos are accepted.";
+                        return;
+                    }
+
+                    const button = event.submitter;
+                    if (button) button.disabled = true;
+                    try {
+                        const formData = new FormData();
+                        formData.append("file", file);
+                        const result = await api("/api/profile/me/photo", {
+                            method: "POST", body: formData
+                        });
+                        message.textContent = result?.message || "Profile photo uploaded.";
+                        input.value = "";
+                        await loadMyPhoto();
+                    } catch (error) {
+                        message.textContent = error.message || "Unable to upload photo.";
+                    } finally {
+                        if (button) button.disabled = false;
+                    }
+                }
+
+                async function deleteMyPhoto() {
+                    if (!confirm("Delete your profile photo?")) return;
+                    const message = document.getElementById("myPhotoMessage");
+                    const button = document.getElementById("deleteMyPhotoButton");
+                    button.disabled = true;
+                    try {
+                        const result = await api("/api/profile/me/photo", { method: "DELETE" });
+                        message.textContent = result?.message || "Profile photo deleted.";
+                        await loadMyPhoto();
+                    } catch (error) {
+                        message.textContent = error.message || "Unable to delete photo.";
+                    } finally {
+                        button.disabled = false;
+                    }
+                }
+
+                function formatEmployeeFileSize(bytes) {
+                    const size = Number(bytes) || 0;
+                    return size < 1024 ? size + " bytes" : (size / 1024).toFixed(1) + " KB";
+                }
+
+                async function loadMyDocuments() {
+                    const container = document.getElementById("myDocumentsList");
+                    try {
+                        const documents = await api("/api/profile/me/documents");
+                        if (!Array.isArray(documents) || documents.length === 0) {
+                            container.innerHTML = '<p class="employee-file-empty">No documents uploaded yet.</p>';
+                            return;
+                        }
+                        container.innerHTML = documents.map(doc => {
+                            const id = Number(doc.id);
+                            const date = doc.uploadedAt ? new Date(doc.uploadedAt).toLocaleDateString() : "";
+                            return `
+                                <div class="employee-document-row">
+                                    <div class="employee-document-info">
+                                        <strong>${escapeHtml(doc.fileName || "Document")}</strong>
+                                        <small>${formatEmployeeFileSize(doc.fileSize)} · ${escapeHtml(date)}</small>
+                                    </div>
+                                    <div class="employee-document-actions">
+                                        <a class="btn btn-light" href="/api/profile/me/documents/${id}"
+                                           target="_blank" rel="noopener">Download</a>
+                                        <button type="button" class="btn btn-danger"
+                                            onclick="deleteMyDocument(${id})">Delete</button>
+                                    </div>
+                                </div>`;
+                        }).join("");
+                    } catch (error) {
+                        container.textContent = error.message || "Unable to load documents.";
+                    }
+                }
+
+                async function uploadMyDocument(event) {
+                    event.preventDefault();
+                    const input = document.getElementById("myDocumentFile");
+                    const message = document.getElementById("myDocumentMessage");
+                    const file = input.files && input.files[0];
+
+                    if (!file) {
+                        message.textContent = "Please choose a document.";
+                        return;
+                    }
+                    if (file.size > 500 * 1024) {
+                        message.textContent = "Document must be 500 KB or smaller.";
+                        return;
+                    }
+                    if (!["pdf", "jpg", "jpeg", "png"].includes(file.name.split(".").pop().toLowerCase())) {
+                        message.textContent = "Only PDF, JPG and PNG documents are accepted.";
+                        return;
+                    }
+
+                    const button = event.submitter;
+                    if (button) button.disabled = true;
+                    try {
+                        const formData = new FormData();
+                        formData.append("file", file);
+                        const result = await api("/api/profile/me/documents", {
+                            method: "POST", body: formData
+                        });
+                        message.textContent = result?.message || "Document uploaded successfully.";
+                        input.value = "";
+                        await loadMyDocuments();
+                    } catch (error) {
+                        message.textContent = error.message || "Unable to upload document.";
+                    } finally {
+                        if (button) button.disabled = false;
+                    }
+                }
+
+                async function deleteMyDocument(documentId) {
+                    if (!Number.isSafeInteger(documentId) || documentId <= 0) return;
+                    if (!confirm("Delete this document?")) return;
+                    const message = document.getElementById("myDocumentMessage");
+                    try {
+                        const result = await api("/api/profile/me/documents/" + documentId, {
+                            method: "DELETE"
+                        });
+                        message.textContent = result?.message || "Document deleted.";
+                        await loadMyDocuments();
+                    } catch (error) {
+                        message.textContent = error.message || "Unable to delete document.";
+                    }
+                }
+
+ expenses : [];
                 window.adminExpenseEmployees = [];
                 try {
                     const employees = await api("/api/admin/employees");
@@ -2765,6 +3018,8 @@ function exportAdminAttendanceSummaryCSV() {
 
 
 
+
+			await Promise.all([loadMyPhoto(), loadMyDocuments()]);
 
 			} catch (error) {
 
@@ -3990,7 +4245,206 @@ function exportAdminAttendanceSummaryCSV() {
             resetEmployeePassword(employeeId, encodeURIComponent(employeeName));
         });
 
-		async function loadEmployees() {
+
+        // Admin-only employee photo and document management.
+        window.currentAdminFileEmployeeId = null;
+
+        function adminEmployeeFilesUrl(suffix) {
+            const employeeId = Number(window.currentAdminFileEmployeeId);
+            if (!Number.isSafeInteger(employeeId) || employeeId <= 0) {
+                throw new Error("Select an employee first.");
+            }
+            return `/api/admin/employees/${employeeId}${suffix}`;
+        }
+
+        function openEmployeeFiles(employeeId, encodedName) {
+            const id = Number(employeeId);
+            if (!Number.isSafeInteger(id) || id <= 0) {
+                alert("Invalid employee selected.");
+                return;
+            }
+
+            window.currentAdminFileEmployeeId = id;
+            const panel = document.getElementById("adminEmployeeFilesPanel");
+            const title = document.getElementById("adminEmployeeFilesTitle");
+            let employeeName = "Employee";
+            try {
+                employeeName = decodeURIComponent(encodedName || "") || employeeName;
+            } catch (_) {
+                employeeName = "Employee";
+            }
+
+            title.textContent = `${employeeName} — ID ${id}`;
+            panel.classList.remove("hidden");
+            document.getElementById("adminEmployeePhotoForm").reset();
+            document.getElementById("adminEmployeeDocumentForm").reset();
+            document.getElementById("adminEmployeePhotoMessage").textContent = "";
+            document.getElementById("adminEmployeeDocumentMessage").textContent = "";
+            document.getElementById("adminEmployeeDocumentsList").innerHTML =
+                '<div class="employee-file-empty">Loading documents...</div>';
+
+            loadAdminEmployeePhoto();
+            loadAdminEmployeeDocuments();
+            panel.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+
+        function closeEmployeeFiles() {
+            document.getElementById("adminEmployeeFilesPanel").classList.add("hidden");
+            window.currentAdminFileEmployeeId = null;
+        }
+
+        async function loadAdminEmployeePhoto() {
+            const employeeId = Number(window.currentAdminFileEmployeeId);
+            if (!Number.isSafeInteger(employeeId) || employeeId <= 0) return;
+
+            const image = document.getElementById("adminEmployeePhoto");
+            const placeholder = document.getElementById("adminEmployeePhotoPlaceholder");
+            const deleteButton = document.getElementById("adminDeleteEmployeePhotoBtn");
+
+            image.onload = () => {
+                if (Number(window.currentAdminFileEmployeeId) !== employeeId) return;
+                image.classList.remove("hidden");
+                placeholder.classList.add("hidden");
+                deleteButton.disabled = false;
+            };
+            image.onerror = () => {
+                if (Number(window.currentAdminFileEmployeeId) !== employeeId) return;
+                image.classList.add("hidden");
+                image.removeAttribute("src");
+                placeholder.classList.remove("hidden");
+                deleteButton.disabled = true;
+            };
+            image.src = `/api/admin/employees/${employeeId}/photo?v=${Date.now()}`;
+        }
+
+        async function uploadAdminEmployeePhoto(event) {
+            event.preventDefault();
+            const input = document.getElementById("adminEmployeePhotoInput");
+            const file = input.files?.[0];
+            const message = document.getElementById("adminEmployeePhotoMessage");
+            if (!file) return;
+
+            const allowed = /\.(jpe?g|png)$/i.test(file.name);
+            if (!allowed || file.size > 1024 * 1024) {
+                message.textContent = "Choose a JPG, JPEG or PNG photo up to 1 MB.";
+                return;
+            }
+
+            try {
+                const formData = new FormData();
+                formData.append("file", file);
+                const result = await api(adminEmployeeFilesUrl("/photo"), {
+                    method: "POST",
+                    body: formData
+                });
+                message.textContent = result?.message || "Profile photo uploaded successfully.";
+                input.value = "";
+                await loadAdminEmployeePhoto();
+            } catch (error) {
+                message.textContent = error?.message || "Unable to upload profile photo.";
+            }
+        }
+
+        async function deleteAdminEmployeePhoto() {
+            if (!confirm("Delete this employee's profile photo?")) return;
+            const message = document.getElementById("adminEmployeePhotoMessage");
+            try {
+                const result = await api(adminEmployeeFilesUrl("/photo"), { method: "DELETE" });
+                message.textContent = result?.message || "Profile photo deleted.";
+                await loadAdminEmployeePhoto();
+            } catch (error) {
+                message.textContent = error?.message || "Unable to delete profile photo.";
+            }
+        }
+
+        async function loadAdminEmployeeDocuments() {
+            const employeeId = Number(window.currentAdminFileEmployeeId);
+            if (!Number.isSafeInteger(employeeId) || employeeId <= 0) return;
+
+            const list = document.getElementById("adminEmployeeDocumentsList");
+            try {
+                const documents = await api(`/api/admin/employees/${employeeId}/documents`);
+                if (Number(window.currentAdminFileEmployeeId) !== employeeId) return;
+
+                if (!Array.isArray(documents) || documents.length === 0) {
+                    list.innerHTML = '<div class="employee-file-empty">No documents uploaded.</div>';
+                    return;
+                }
+
+                list.innerHTML = documents.map(doc => {
+                    const documentId = Number(doc.id);
+                    if (!Number.isSafeInteger(documentId) || documentId <= 0) return "";
+                    const fileName = escapeHtml(doc.fileName || "Document");
+                    const fileSize = formatEmployeeFileSize(Number(doc.fileSize) || 0);
+                    const uploadedAt = doc.uploadedAt
+                        ? escapeHtml(new Date(doc.uploadedAt).toLocaleString())
+                        : "";
+                    return `
+                        <div class="employee-document-row">
+                            <div class="employee-document-info">
+                                <strong>${fileName}</strong>
+                                <small>${fileSize}${uploadedAt ? ` · ${uploadedAt}` : ""}</small>
+                            </div>
+                            <div class="employee-document-actions">
+                                <a class="btn btn-light" href="/api/admin/employees/${employeeId}/documents/${documentId}" target="_blank" rel="noopener">View / Download</a>
+                                <button class="btn btn-light" type="button"
+                                    onclick="deleteAdminEmployeeDocument(${documentId})">Delete</button>
+                            </div>
+                        </div>`;
+                }).join("");
+            } catch (error) {
+                if (Number(window.currentAdminFileEmployeeId) !== employeeId) return;
+                list.innerHTML = `<div class="employee-file-empty">${escapeHtml(error?.message || "Unable to load documents.")}</div>`;
+            }
+        }
+
+        async function uploadAdminEmployeeDocument(event) {
+            event.preventDefault();
+            const input = document.getElementById("adminEmployeeDocumentInput");
+            const file = input.files?.[0];
+            const message = document.getElementById("adminEmployeeDocumentMessage");
+            if (!file) return;
+
+            const allowed = /\.(pdf|jpe?g|png)$/i.test(file.name);
+            if (!allowed || file.size > 500 * 1024) {
+                message.textContent = "Choose a PDF, JPG, JPEG or PNG document up to 500 KB.";
+                return;
+            }
+
+            try {
+                const formData = new FormData();
+                formData.append("file", file);
+                const result = await api(adminEmployeeFilesUrl("/documents"), {
+                    method: "POST",
+                    body: formData
+                });
+                message.textContent = result?.message || "Document uploaded successfully.";
+                input.value = "";
+                await loadAdminEmployeeDocuments();
+            } catch (error) {
+                message.textContent = error?.message || "Unable to upload document.";
+            }
+        }
+
+        async function deleteAdminEmployeeDocument(documentId) {
+            const id = Number(documentId);
+            if (!Number.isSafeInteger(id) || id <= 0) return;
+            if (!confirm("Delete this employee document?")) return;
+
+            const message = document.getElementById("adminEmployeeDocumentMessage");
+            try {
+                const result = await api(adminEmployeeFilesUrl(`/documents/${id}`), {
+                    method: "DELETE"
+                });
+                message.textContent = result?.message || "Document deleted.";
+                await loadAdminEmployeeDocuments();
+            } catch (error) {
+                message.textContent = error?.message || "Unable to delete document.";
+            }
+        }
+
+
+        async function loadEmployees() {
 
 
 
@@ -4089,6 +4543,8 @@ function exportAdminAttendanceSummaryCSV() {
                     ${employee.role === "EMPLOYEE" ? `
 
                         <div class="employee-action-group">
+                            <button class="btn btn-light" type="button"
+                                onclick="openEmployeeFiles(${Number(employee.id)}, '${encodeURIComponent(employee.name || employee.employeeId || "Employee")}')">Manage Files</button>
                             <button class="btn btn-light" type="button"
                                 onclick="editEmployee(${employee.id})">Edit</button>
                             <button class="btn btn-light" type="button" data-action="reset-employee-password" data-employee-id="${Number(employee.id)}" data-employee-name="${escapeHtml(employee.name || 'employee')}">Reset Password</button>

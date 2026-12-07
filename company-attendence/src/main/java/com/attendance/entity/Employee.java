@@ -33,6 +33,9 @@ public class Employee {
 
 	private String designation;
 
+	@Column(name = "profile_photo_file_name", length = 100)
+	private String profilePhotoFileName;
+
 	private LocalDateTime joiningDate;
 
 	// ADMIN or EMPLOYEE
@@ -125,6 +128,14 @@ public class Employee {
 
 	public void setDesignation(String designation) {
 		this.designation = designation;
+	}
+
+	public String getProfilePhotoFileName() {
+		return profilePhotoFileName;
+	}
+
+	public void setProfilePhotoFileName(String profilePhotoFileName) {
+		this.profilePhotoFileName = profilePhotoFileName;
 	}
 
 	public LocalDateTime getJoiningDate() {

@@ -6,6 +6,7 @@ import com.attendance.repository.AttendanceSessionRepository;
 import com.attendance.repository.ExpenseRepository;
 import com.attendance.repository.LeaveRequestRepository;
 import com.attendance.service.NotificationService;
+import com.attendance.service.EmployeeFileService;
 import com.attendance.entity.AttendanceSession;
 import com.attendance.entity.Expense;
 import com.attendance.entity.LeaveRequest;
@@ -19,6 +20,13 @@ import org.springframework.security.core.Authentication;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.io.IOException;
+import org.springframework.core.io.Resource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ContentDisposition;
+import org.springframework.web.multipart.MultipartFile;
+import com.attendance.service.EmployeeFileService.FileDownload;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
@@ -36,17 +44,20 @@ public class EmployeeController {
     private final ExpenseRepository expenseRepository;
     private final LeaveRequestRepository leaveRepository;
     private final NotificationService notificationService;
+    private final EmployeeFileService employeeFileService;
 
     public EmployeeController(EmployeeRepository employeeRepository, PasswordEncoder passwordEncoder,
             AttendanceSessionRepository attendanceRepository, ExpenseRepository expenseRepository,
             LeaveRequestRepository leaveRepository,
-            NotificationService notificationService) {
+            NotificationService notificationService,
+            EmployeeFileService employeeFileService) {
         this.employeeRepository = employeeRepository;
         this.passwordEncoder = passwordEncoder;
         this.attendanceRepository = attendanceRepository;
         this.expenseRepository = expenseRepository;
         this.leaveRepository = leaveRepository;
         this.notificationService = notificationService;
+        this.employeeFileService = employeeFileService;
     }
 
 	@GetMapping
@@ -227,8 +238,10 @@ public class EmployeeController {
         leaveRepository.saveAll(leaveRequests);
         leaveRepository.flush();
 
+        // Preserve employee documents and remove the profile photo after commit.
+        employeeFileService.preserveFilesForPermanentDeletion(employee);
+
         // Detach notifications before deleting the employee to avoid FK violations.
-        // Notification employee ID/name snapshots preserve the historical recipient.
         notificationService.detachEmployeeNotifications(id);
 
         employeeRepository.delete(employee);
@@ -238,7 +251,67 @@ public class EmployeeController {
         ));
     }
 
-	private Map<String, Object> toResponse(Employee employee) {
+
+    // Admin-only employee profile photo and document management.
+    @PostMapping(value = "/{id}/photo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<?> uploadEmployeePhoto(
+            @PathVariable("id") Long id,
+            @RequestParam("file") MultipartFile file) throws IOException {
+        return ResponseEntity.ok(employeeFileService.uploadEmployeePhoto(id, file));
+    }
+
+    @GetMapping("/{id}/photo")
+    public ResponseEntity<Resource> getEmployeePhoto(@PathVariable("id") Long id) throws IOException {
+        return employeeFileResponse(employeeFileService.getEmployeePhoto(id), true);
+    }
+
+    @DeleteMapping("/{id}/photo")
+    public ResponseEntity<?> deleteEmployeePhoto(@PathVariable("id") Long id) throws IOException {
+        employeeFileService.deleteEmployeePhoto(id);
+        return ResponseEntity.ok(Map.of("message", "Employee profile photo deleted."));
+    }
+
+    @PostMapping(value = "/{id}/documents", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<?> uploadEmployeeDocument(
+            @PathVariable("id") Long id,
+            @RequestParam("file") MultipartFile file) throws IOException {
+        return ResponseEntity.ok(employeeFileService.uploadEmployeeDocument(id, file));
+    }
+
+    @GetMapping("/{id}/documents")
+    public ResponseEntity<?> getEmployeeDocuments(@PathVariable("id") Long id) {
+        return ResponseEntity.ok(employeeFileService.getEmployeeDocuments(id));
+    }
+
+    @GetMapping("/{id}/documents/{documentId}")
+    public ResponseEntity<Resource> getEmployeeDocument(
+            @PathVariable("id") Long id,
+            @PathVariable("documentId") Long documentId) throws IOException {
+        return employeeFileResponse(employeeFileService.getEmployeeDocument(id, documentId), false);
+    }
+
+    @DeleteMapping("/{id}/documents/{documentId}")
+    public ResponseEntity<?> deleteEmployeeDocument(
+            @PathVariable("id") Long id,
+            @PathVariable("documentId") Long documentId) throws IOException {
+        employeeFileService.deleteEmployeeDocument(id, documentId);
+        return ResponseEntity.ok(Map.of("message", "Employee document deleted."));
+    }
+
+    private ResponseEntity<Resource> employeeFileResponse(FileDownload file, boolean inline) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.parseMediaType(file.contentType()));
+        headers.setContentDisposition((inline
+                ? ContentDisposition.inline()
+                : ContentDisposition.attachment())
+                .filename(file.originalFileName())
+                .build());
+        headers.setCacheControl("private, no-store");
+        headers.set("X-Content-Type-Options", "nosniff");
+        return ResponseEntity.ok().headers(headers).body(file.resource());
+    }
+
+    private Map<String, Object> toResponse(Employee employee) {
 		return Map.of("id", employee.getId(), "employeeId", employee.getEmployeeId(), "username",
 				employee.getUsername(), "name", employee.getName(), "email",
 				employee.getEmail() == null ? "" : employee.getEmail(), "phone",
