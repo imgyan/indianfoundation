@@ -76,14 +76,27 @@ public class NotificationController {
     @PostMapping("/admin/announcements")
     public ResponseEntity<?> publishAnnouncement(
             Authentication authentication,
-            @RequestBody Map<String, String> body) {
+            @RequestBody Map<String, Object> body) {
 
         requireAdmin(authentication);
 
         try {
+            Long recipientEmployeeId = null;
+            Object recipientValue = body.get("recipientEmployeeId");
+
+            if (recipientValue != null && !recipientValue.toString().isBlank()) {
+                try {
+                    recipientEmployeeId = Long.valueOf(recipientValue.toString());
+                } catch (NumberFormatException ex) {
+                    return ResponseEntity.badRequest()
+                            .body(Map.of("message", "Invalid employee selection."));
+                }
+            }
+
             int recipients = notificationService.publishAnnouncement(
-                    body.get("title"),
-                    body.get("message"));
+                    body.get("title") == null ? null : body.get("title").toString(),
+                    body.get("message") == null ? null : body.get("message").toString(),
+                    recipientEmployeeId);
 
             return ResponseEntity.ok(Map.of(
                     "message", "Announcement published.",

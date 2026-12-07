@@ -76,7 +76,8 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(
                     "/", "/index.html", "/login.html", "/dashboard.html",
-                    "/css/**", "/js/**", "/images/*",
+                    "/css/**", "/js/**", "/images/*", "/icons/**",
+                    "/manifest.webmanifest", "/sw.js", "/offline.html",
                     "/api/auth/login", "/api/auth/csrf",
                     "/api/auth/forgot-password",
                     "/api/auth/verify-reset-otp",

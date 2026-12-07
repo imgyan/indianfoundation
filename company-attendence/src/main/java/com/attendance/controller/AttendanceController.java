@@ -4,6 +4,8 @@ import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -31,7 +33,28 @@ public class AttendanceController {
 
     @PostMapping("/check-in")
     public ResponseEntity<?> checkIn(Authentication authentication, HttpServletRequest request, @RequestBody(required=false) Map<String, Object> location) {
-        return ResponseEntity.ok(attendanceService.checkIn(authentication.getName(), clientIp(request), request.getHeader("User-Agent"), latitude(location), longitude(location), accuracy(location)));
+        String selfie = location != null && location.get("selfie") != null
+                ? String.valueOf(location.get("selfie")) : null;
+        return ResponseEntity.ok(attendanceService.checkIn(authentication.getName(),
+                clientIp(request), request.getHeader("User-Agent"),
+                latitude(location), longitude(location), accuracy(location), selfie));
+    }
+
+    @GetMapping("/{sessionId}/selfie")
+    public ResponseEntity<byte[]> checkInSelfie(
+            @org.springframework.web.bind.annotation.PathVariable Long sessionId,
+            Authentication authentication) {
+        boolean admin = authentication.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()));
+
+        byte[] image = attendanceService.getCheckInSelfie(
+                sessionId, authentication.getName(), admin);
+
+        return ResponseEntity.ok()
+                .contentType(MediaType.IMAGE_JPEG)
+                .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                .header("X-Content-Type-Options", "nosniff")
+                .body(image);
     }
 
     @PostMapping("/check-out")

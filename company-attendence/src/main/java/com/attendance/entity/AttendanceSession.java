@@ -29,6 +29,12 @@ public class AttendanceSession {
     @Column(name = "employee_department_snapshot")
     private String employeeDepartmentSnapshot;
 
+    @Column(name = "check_in_selfie_path", length = 255)
+    private String checkInSelfiePath;
+
+    public String getCheckInSelfiePath() { return checkInSelfiePath; }
+    public void setCheckInSelfiePath(String value) { this.checkInSelfiePath = value; }
+
     public String getEmployeeIdSnapshot() { return employeeIdSnapshot; }
     public void setEmployeeIdSnapshot(String value) { this.employeeIdSnapshot = value; }
     public String getEmployeeNameSnapshot() { return employeeNameSnapshot; }

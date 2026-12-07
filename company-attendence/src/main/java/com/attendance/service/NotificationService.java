@@ -129,6 +129,11 @@ public class NotificationService {
 
     @Transactional
     public int publishAnnouncement(String title, String message) {
+        return publishAnnouncement(title, message, null);
+    }
+
+    @Transactional
+    public int publishAnnouncement(String title, String message, Long recipientEmployeeId) {
         if (title == null || title.isBlank() || title.trim().length() > 180) {
             throw new RuntimeException("Announcement title is required and must be at most 180 characters.");
         }
@@ -137,7 +142,19 @@ public class NotificationService {
             throw new RuntimeException("Announcement message is required and must be at most 2000 characters.");
         }
 
-        List<Employee> recipients = employeeRepository.findByActiveTrue();
+        List<Employee> recipients;
+        if (recipientEmployeeId == null) {
+            recipients = employeeRepository.findByActiveTrue().stream()
+                    .filter(employee -> "EMPLOYEE".equalsIgnoreCase(employee.getRole()))
+                    .toList();
+        } else {
+            Employee recipient = employeeRepository.findById(recipientEmployeeId)
+                    .filter(Employee::isActive)
+                    .filter(employee -> "EMPLOYEE".equalsIgnoreCase(employee.getRole()))
+                    .orElseThrow(() -> new RuntimeException(
+                            "Selected employee was not found, is inactive, or is not an employee account."));
+            recipients = List.of(recipient);
+        }
 
         for (Employee employee : recipients) {
             create(
