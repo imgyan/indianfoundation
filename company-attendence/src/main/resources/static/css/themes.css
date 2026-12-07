@@ -1495,3 +1495,131 @@ tr:hover td {
 .sidebar-bottom > .nav {
     width: 100%;
 }
+
+
+/* Company Attendance PWA mobile refinements */
+.pwa-install-button {
+    min-height: 40px;
+    padding: 8px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    background: var(--bg-surface-alt);
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.pwa-install-button:hover {
+    border-color: var(--accent-primary);
+}
+.pwa-install-button:focus-visible {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 2px;
+}
+.pwa-install-button[hidden] {
+    display: none !important;
+}
+
+@media (max-width: 600px) {
+    .topbar {
+        padding: 10px 12px;
+        gap: 8px;
+    }
+    #pageTitle {
+        font-size: 16px;
+    }
+    .topbar > div:first-child {
+        min-width: 0;
+        gap: 8px !important;
+    }
+    .topbar > div:last-child {
+        gap: 8px !important;
+    }
+    .user-info {
+        gap: 6px;
+    }
+    .user-info strong {
+        display: block;
+        max-width: 105px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 12px;
+    }
+    .user-info > div:last-child > div {
+        font-size: 10px !important;
+    }
+    .avatar {
+        width: 32px;
+        height: 32px;
+        font-size: 12px;
+    }
+    .notification-bell {
+        width: 36px;
+        height: 36px;
+    }
+    .content {
+        width: 100%;
+        max-width: 100%;
+        padding: 14px 12px;
+        box-sizing: border-box;
+    }
+    .welcome h1 {
+        font-size: 21px;
+    }
+    .welcome p,
+    .section-header p {
+        font-size: 13px;
+        line-height: 1.5;
+    }
+    .attendance-kpi,
+    .attendance-analytics-card {
+        padding: 12px;
+    }
+    .attendance-kpi strong {
+        font-size: 21px;
+    }
+    .attendance-detail-card {
+        padding: 20px 16px;
+    }
+    .sidebar {
+        width: min(280px, 86vw);
+        padding: 18px 12px;
+        padding-top: max(18px, env(safe-area-inset-top));
+        padding-bottom: max(18px, env(safe-area-inset-bottom));
+    }
+    .nav a {
+        min-height: 44px;
+    }
+    .content table {
+        max-width: 100%;
+    }
+    .attendance-analytics-table-wrap {
+        max-width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+    .pwa-install-button {
+        padding: 7px 9px;
+        font-size: 11px;
+        white-space: nowrap;
+    }
+}
+
+@media (max-width: 380px) {
+    .topbar {
+        padding-left: 8px;
+        padding-right: 8px;
+    }
+    #pageTitle {
+        font-size: 14px;
+    }
+    .user-info strong {
+        max-width: 76px;
+    }
+    .content {
+        padding-left: 9px;
+        padding-right: 9px;
+    }
+}

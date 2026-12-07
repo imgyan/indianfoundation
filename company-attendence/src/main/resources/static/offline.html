@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#2563eb">
+  <title>Connection required | Attendance</title>
+  <link rel="icon" href="/icons/app-icon.svg" type="image/svg+xml">
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;
+      font-family:Inter,system-ui,sans-serif;background:#f4f6fb;color:#172033}
+    main{width:min(440px,100%);padding:32px;border:1px solid #dce2ec;
+      border-radius:20px;background:white;text-align:center;box-shadow:0 15px 45px #17203312}
+    .icon{font-size:42px}
+    h1{font-size:22px;margin:16px 0 8px}
+    p{color:#596579;line-height:1.6;font-size:14px}
+    button{margin-top:12px;padding:12px 20px;border:0;border-radius:10px;
+      background:#2563eb;color:white;font-weight:700;font-size:14px;cursor:pointer}
+  </style>
+</head>
+<body>
+  <main>
+    <div class="icon" aria-hidden="true">📡</div>
+    <h1>Internet connection required</h1>
+    <p>Your attendance dashboard needs a secure connection to load the latest information.
+       Reconnect to the internet and try again.</p>
+    <button type="button" onclick="location.reload()">Try again</button>
+  </main>
+</body>
+</html>

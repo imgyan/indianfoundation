@@ -11,6 +11,13 @@ import java.util.Arrays;
 import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Base64;
+import java.util.UUID;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import javax.imageio.ImageIO;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -33,6 +40,10 @@ public class AttendanceService {
     @Value("${app.attendance.office.longitude:}") private String officeLongitudeConfig;
     @Value("${app.attendance.office.radius-meters:50}") private double officeRadiusMeters;
     @Value("${app.attendance.office.ips:}") private String officeIpConfig;
+    @Value("${app.attendance.selfie.dir:/app/uploads/attendance-selfies}")
+    private String selfieDirectory;
+    @Value("${app.attendance.selfie.required:false}")
+    private boolean selfieRequired;
 
     private final EmployeeRepository employeeRepository;
     private final AttendanceSessionRepository attendanceRepository;
@@ -46,7 +57,19 @@ public class AttendanceService {
     }
 
     @Transactional
-    public Map<String, Object> checkIn(String employeeId, String ip, String userAgent, Double latitude, Double longitude, Double accuracy) {
+    public Map<String, Object> checkIn(String employeeId, String ip, String userAgent,
+            Double latitude, Double longitude, Double accuracy) {
+        return checkIn(employeeId, ip, userAgent, latitude, longitude, accuracy, null);
+    }
+
+    @Transactional
+    public Map<String, Object> checkIn(String employeeId, String ip, String userAgent,
+            Double latitude, Double longitude, Double accuracy, String selfieData) {
+
+        if (selfieRequired && (selfieData == null || selfieData.isBlank())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "A selfie is required before check-in.");
+        }
 
         requireValidLocation(latitude, longitude, accuracy, ip, userAgent);
 
@@ -86,11 +109,123 @@ public class AttendanceService {
 
         attendanceRepository.saveAndFlush(session);
 
+        if (selfieData != null && !selfieData.isBlank()) {
+            session.setCheckInSelfiePath(storeCheckInSelfie(selfieData));
+            attendanceRepository.saveAndFlush(session);
+        }
+
         return Map.of(
                 "message", "Check-in successful.",
                 "checkIn", now.toString(),
                 "sessionId", session.getId()
         );
+    }
+
+    @Transactional(readOnly = true)
+    public byte[] getCheckInSelfie(Long sessionId, String requesterEmployeeId,
+                                   boolean admin) {
+        AttendanceSession session = attendanceRepository.findById(sessionId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Attendance session not found."));
+
+        if (!admin) {
+            Employee owner = session.getEmployee();
+            if (owner == null || requesterEmployeeId == null
+                    || !requesterEmployeeId.equals(owner.getEmployeeId())) {
+                throw new ResponseStatusException(
+                        HttpStatus.FORBIDDEN, "You can only view your own attendance selfie.");
+            }
+        }
+
+        String filename = session.getCheckInSelfiePath();
+        if (filename == null || !filename.matches(
+                "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\\.jpg")) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND, "No selfie is available for this session.");
+        }
+
+        try {
+            Path directory = Path.of(selfieDirectory).toAbsolutePath().normalize();
+            Path image = directory.resolve(filename).normalize();
+            if (!directory.equals(image.getParent()) || !Files.isRegularFile(image)) {
+                throw new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Selfie image not found.");
+            }
+            return Files.readAllBytes(image);
+        } catch (IOException ex) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND, "Selfie image not found.");
+        }
+    }
+
+    private String storeCheckInSelfie(String dataUrl) {
+        try {
+            final String prefix = "data:image/jpeg;base64,";
+            if (!dataUrl.startsWith(prefix) || dataUrl.length() > 150_000) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST, "Invalid selfie image. Please capture a JPEG image again.");
+            }
+
+            byte[] imageBytes = Base64.getDecoder().decode(dataUrl.substring(prefix.length()));
+            if (imageBytes.length == 0 || imageBytes.length > 100_000
+                    || imageBytes.length < 4
+                    || (imageBytes[0] & 0xff) != 0xff
+                    || (imageBytes[1] & 0xff) != 0xd8) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST, "Selfie must be a valid JPEG image smaller than 100 KB.");
+            }
+
+            try (javax.imageio.stream.ImageInputStream imageInput =
+                    ImageIO.createImageInputStream(new ByteArrayInputStream(imageBytes))) {
+                if (imageInput == null) {
+                    throw new ResponseStatusException(
+                            HttpStatus.BAD_REQUEST, "Invalid selfie image.");
+                }
+
+                var readers = ImageIO.getImageReaders(imageInput);
+                if (!readers.hasNext()) {
+                    throw new ResponseStatusException(
+                            HttpStatus.BAD_REQUEST, "Invalid selfie image.");
+                }
+
+                var reader = readers.next();
+                try {
+                    reader.setInput(imageInput, true, true);
+
+                    int width = reader.getWidth(0);
+                    int height = reader.getHeight(0);
+
+                    if (width <= 0 || height <= 0
+                            || width > 3000 || height > 3000
+                            || (long) width * height > 9_000_000L) {
+                        throw new ResponseStatusException(
+                                HttpStatus.BAD_REQUEST, "Invalid selfie image dimensions.");
+                    }
+
+                    if (reader.read(0) == null) {
+                        throw new ResponseStatusException(
+                                HttpStatus.BAD_REQUEST, "Invalid selfie image.");
+                    }
+                } finally {
+                    reader.dispose();
+                }
+            }
+
+            Path directory = Path.of(selfieDirectory).toAbsolutePath().normalize();
+            Files.createDirectories(directory);
+            String filename = UUID.randomUUID() + ".jpg";
+            Path destination = directory.resolve(filename).normalize();
+            if (!destination.getParent().equals(directory)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid selfie destination.");
+            }
+            Files.write(destination, imageBytes);
+            return filename;
+        } catch (IllegalArgumentException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid selfie encoding.");
+        } catch (IOException ex) {
+            throw new ResponseStatusException(
+                    HttpStatus.INTERNAL_SERVER_ERROR, "Unable to store the check-in selfie.");
+        }
     }
 
     @Transactional
@@ -654,6 +789,8 @@ public class AttendanceService {
         response.put("checkInLatitude", session.getCheckInLatitude());
         response.put("checkInLongitude", session.getCheckInLongitude());
         response.put("checkInAccuracy", session.getCheckInAccuracy());
+        response.put("hasCheckInSelfie",
+                session.getCheckInSelfiePath() != null && !session.getCheckInSelfiePath().isBlank());
         response.put("checkInLocationLabel", locationLabel(session.getCheckInLatitude(), session.getCheckInLongitude(), session.getCheckInIp()));
         response.put("checkOutIp", safe(session.getCheckOutIp()));
         response.put("checkOutUserAgent", safe(session.getCheckOutUserAgent()));
