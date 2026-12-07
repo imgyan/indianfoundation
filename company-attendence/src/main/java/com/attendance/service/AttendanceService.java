@@ -42,9 +42,6 @@ public class AttendanceService {
     @Value("${app.attendance.office.ips:}") private String officeIpConfig;
     @Value("${app.attendance.selfie.dir:/app/uploads/attendance-selfies}")
     private String selfieDirectory;
-    @Value("${app.attendance.selfie.required:false}")
-    private boolean selfieRequired;
-
     private final EmployeeRepository employeeRepository;
     private final AttendanceSessionRepository attendanceRepository;
 
@@ -66,7 +63,7 @@ public class AttendanceService {
     public Map<String, Object> checkIn(String employeeId, String ip, String userAgent,
             Double latitude, Double longitude, Double accuracy, String selfieData) {
 
-        if (selfieRequired && (selfieData == null || selfieData.isBlank())) {
+        if (selfieData == null || selfieData.isBlank()) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST, "A selfie is required before check-in.");
         }
@@ -158,6 +155,43 @@ public class AttendanceService {
         }
     }
 
+    @Transactional(readOnly = true)
+    public byte[] getCheckOutSelfie(Long sessionId, String requesterEmployeeId,
+                                    boolean admin) {
+        AttendanceSession session = attendanceRepository.findById(sessionId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Attendance session not found."));
+
+        if (!admin) {
+            Employee owner = session.getEmployee();
+            if (owner == null || requesterEmployeeId == null
+                    || !requesterEmployeeId.equals(owner.getEmployeeId())) {
+                throw new ResponseStatusException(
+                        HttpStatus.FORBIDDEN, "You can only view your own attendance selfie.");
+            }
+        }
+
+        String filename = session.getCheckOutSelfiePath();
+        if (filename == null || !filename.matches(
+                "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\\.jpg")) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND, "No check-out selfie is available for this session.");
+        }
+
+        try {
+            Path directory = Path.of(selfieDirectory).toAbsolutePath().normalize();
+            Path image = directory.resolve(filename).normalize();
+            if (!directory.equals(image.getParent()) || !Files.isRegularFile(image)) {
+                throw new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Selfie image not found.");
+            }
+            return Files.readAllBytes(image);
+        } catch (IOException ex) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND, "Selfie image not found.");
+        }
+    }
+
     private String storeCheckInSelfie(String dataUrl) {
         try {
             final String prefix = "data:image/jpeg;base64,";
@@ -224,12 +258,24 @@ public class AttendanceService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid selfie encoding.");
         } catch (IOException ex) {
             throw new ResponseStatusException(
-                    HttpStatus.INTERNAL_SERVER_ERROR, "Unable to store the check-in selfie.");
+                    HttpStatus.INTERNAL_SERVER_ERROR, "Unable to store the attendance selfie.");
         }
     }
 
     @Transactional
-    public Map<String, Object> checkOut(String employeeId, String ip, String userAgent, Double latitude, Double longitude, Double accuracy) {
+    public Map<String, Object> checkOut(String employeeId, String ip, String userAgent,
+            Double latitude, Double longitude, Double accuracy) {
+        return checkOut(employeeId, ip, userAgent, latitude, longitude, accuracy, null);
+    }
+
+    @Transactional
+    public Map<String, Object> checkOut(String employeeId, String ip, String userAgent,
+            Double latitude, Double longitude, Double accuracy, String selfieData) {
+
+        if (selfieData == null || selfieData.isBlank()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "A selfie is required before check-out.");
+        }
 
         requireValidLocation(latitude, longitude, accuracy, ip, userAgent);
 
@@ -250,6 +296,7 @@ public class AttendanceService {
                     "Check-out time cannot be before check-in time.");
         }
 
+        session.setCheckOutSelfiePath(storeCheckInSelfie(selfieData));
         session.setCheckOut(now);
         session.setCheckOutType("MANUAL");
         session.setCheckOutIp(ip);
@@ -791,6 +838,8 @@ public class AttendanceService {
         response.put("checkInAccuracy", session.getCheckInAccuracy());
         response.put("hasCheckInSelfie",
                 session.getCheckInSelfiePath() != null && !session.getCheckInSelfiePath().isBlank());
+        response.put("hasCheckOutSelfie",
+                session.getCheckOutSelfiePath() != null && !session.getCheckOutSelfiePath().isBlank());
         response.put("checkInLocationLabel", locationLabel(session.getCheckInLatitude(), session.getCheckInLongitude(), session.getCheckInIp()));
         response.put("checkOutIp", safe(session.getCheckOutIp()));
         response.put("checkOutUserAgent", safe(session.getCheckOutUserAgent()));

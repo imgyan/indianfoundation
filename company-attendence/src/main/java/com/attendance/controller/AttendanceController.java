@@ -10,6 +10,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -57,9 +58,30 @@ public class AttendanceController {
                 .body(image);
     }
 
+    @GetMapping("/{sessionId}/check-out-selfie")
+    public ResponseEntity<byte[]> checkOutSelfie(
+            @PathVariable Long sessionId,
+            Authentication authentication) {
+        boolean admin = authentication.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()));
+
+        byte[] image = attendanceService.getCheckOutSelfie(
+                sessionId, authentication.getName(), admin);
+
+        return ResponseEntity.ok()
+                .contentType(MediaType.IMAGE_JPEG)
+                .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                .header("X-Content-Type-Options", "nosniff")
+                .body(image);
+    }
+
     @PostMapping("/check-out")
     public ResponseEntity<?> checkOut(Authentication authentication, HttpServletRequest request, @RequestBody(required=false) Map<String, Object> location) {
-        return ResponseEntity.ok(attendanceService.checkOut(authentication.getName(), clientIp(request), request.getHeader("User-Agent"), latitude(location), longitude(location), accuracy(location)));
+        String selfie = location != null && location.get("selfie") != null
+                ? String.valueOf(location.get("selfie")) : null;
+        return ResponseEntity.ok(attendanceService.checkOut(authentication.getName(),
+                clientIp(request), request.getHeader("User-Agent"),
+                latitude(location), longitude(location), accuracy(location), selfie));
     }
 
     private Double latitude(Map<String,Object> data) { return number(data, "latitude"); }
