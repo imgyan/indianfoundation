@@ -39,6 +39,50 @@
       .attendance-export-actions button{padding:8px 11px;border:1px solid rgba(128,128,128,.3);border-radius:8px;background:transparent;color:inherit;cursor:pointer}
       @media(max-width:760px){.attendance-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.attendance-analytics-grid{grid-template-columns:1fr}}
 
+      /* Daily Attendance Hub */
+      .attendance-hub-heading{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:18px}
+      .attendance-eyebrow,.task-create-eyebrow{font-size:11px;font-weight:800;letter-spacing:1.3px;color:var(--accent-primary)}
+      .attendance-hub-heading h3{font-size:23px;margin:5px 0;color:var(--text-primary)}
+      .attendance-hub-heading p{margin:0;color:var(--text-secondary);font-size:13px}
+      .attendance-hub-icon,.task-create-icon{width:46px;height:46px;display:grid;place-items:center;border-radius:14px;background:var(--bg-surface-hover);color:var(--accent-primary);font-size:25px;font-weight:800}
+      .attendance-primary-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;width:100%}
+      .attendance-action-card{min-width:0;padding:18px;border:1px solid var(--border-color);border-radius:16px;background:var(--bg-surface);display:flex;flex-direction:column;align-items:flex-start;gap:9px}
+      .attendance-action-kicker{font-size:10px;font-weight:800;letter-spacing:1px;color:var(--text-secondary)}
+      .attendance-action-card h4{margin:0;font-size:18px;color:var(--text-primary)}
+      .attendance-action-card p{margin:0 0 7px;font-size:13px;color:var(--text-secondary)}
+      .attendance-action-card .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px}
+      .attendance-checkin-card{border-top:3px solid #16a34a}
+      .attendance-checkout-card{border-top:3px solid #2563eb}
+      .attendance-security{margin-top:20px;padding-top:15px;border-top:1px solid var(--border-color)}
+      .attendance-security-title{font-size:12px;font-weight:800;color:var(--text-primary)}
+      .attendance-security-items{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}
+      .attendance-security-items span{display:inline-flex;align-items:center;gap:6px;padding:7px 10px;border:1px solid var(--border-color);border-radius:999px;font-size:11px;color:var(--text-secondary)}
+      .attendance-security-items b{color:#16a34a}
+
+      /* Attendance History selfie evidence */
+      .attendance-selfie-actions{display:flex;flex-wrap:wrap;gap:7px;min-width:150px}
+      .attendance-selfie-button{display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:8px 10px;border:1px solid transparent;border-radius:9px;font-family:inherit;font-size:11px;font-weight:700;line-height:1.2;white-space:nowrap;cursor:pointer;transition:filter .15s,transform .15s}
+      .attendance-selfie-button:hover{filter:brightness(.96);transform:translateY(-1px)}
+      .attendance-selfie-in{background:#e8f7ed;color:#166534;border-color:#bbebc9}
+      .attendance-selfie-out{background:#eaf1ff;color:#1d4ed8;border-color:#c8d8ff}
+
+      /* Create and Assign Task */
+      .task-create-card{padding:22px;border:1px solid var(--border-color);border-radius:18px}
+      .task-create-heading{display:flex;justify-content:space-between;align-items:center;gap:14px;padding-bottom:18px;margin-bottom:18px;border-bottom:1px solid var(--border-color)}
+      .task-create-heading h3{font-size:21px;margin:5px 0;color:var(--text-primary)}
+      .task-create-heading p{font-size:13px;color:var(--text-secondary);margin:0}
+      .task-form-section-title{font-size:13px;font-weight:800;color:var(--text-primary);margin-bottom:12px}
+      .task-form-grid{gap:18px}
+      .task-create-form .form-group{min-width:0}
+      .task-create-form input,.task-create-form select,.task-create-form textarea{border-radius:10px}
+      .task-create-form input:focus,.task-create-form select:focus,.task-create-form textarea:focus{outline:2px solid rgba(37,99,235,.18);border-color:var(--accent-primary)}
+      .task-create-form select[multiple]{min-height:140px;padding:10px}
+      .task-create-form .form-group small{display:block;margin-top:7px;line-height:1.5}
+      .task-form-actions{display:flex;justify-content:flex-end;margin-top:20px;padding-top:16px;border-top:1px solid var(--border-color)}
+      .task-submit-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:11px 20px;border:0;border-radius:10px;background:var(--accent-primary);color:#fff;font-weight:800;cursor:pointer}
+      .task-submit-button:hover{filter:brightness(.96)}
+      @media(max-width:600px){.attendance-primary-actions{grid-template-columns:1fr}.attendance-action-card{padding:15px}.attendance-hub-heading h3{font-size:20px}.task-create-card{padding:16px}.task-form-actions{justify-content:stretch}.task-submit-button{width:100%}}
+
       .attendance-location-chip{border:0;border-radius:999px;padding:7px 10px;font-family:inherit;font-size:12px;line-height:1.3;font-weight:600;cursor:pointer;white-space:nowrap;display:inline-flex;gap:6px;align-items:center} .attendance-location-chip:hover{filter:brightness(.96);box-shadow:0 0 0 2px rgba(59,130,246,.12)}
       .attendance-detail-overlay{position:fixed;inset:0;background:rgba(12,18,30,.58);backdrop-filter:blur(4px);z-index:11000;display:flex;align-items:center;justify-content:center;padding:16px}.attendance-detail-card{position:relative;width:min(540px,100%);max-height:90vh;overflow:auto;background:var(--card-bg,#fff);color:var(--text-color,#172033);border-radius:22px;padding:25px;box-shadow:0 25px 80px rgba(0,0,0,.35)}.attendance-detail-close{position:absolute;right:14px;top:10px;border:0;background:transparent;color:inherit;font-size:28px;cursor:pointer}.attendance-detail-title{font-size:20px;font-weight:800;margin:4px 30px 4px 0}.attendance-detail-subtitle{opacity:.7;font-size:13px;margin-bottom:18px}.attendance-detail-badge{display:inline-block;border-radius:999px;padding:8px 12px;font-size:13px;font-weight:700;margin-bottom:18px}.attendance-detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.attendance-detail-grid>div{padding:12px;border:1px solid rgba(128,128,128,.22);border-radius:13px;min-width:0}.attendance-detail-grid small{display:block;opacity:.65;font-size:11px;margin-bottom:6px}.attendance-detail-grid strong{display:block;font-size:13px;overflow-wrap:anywhere}.attendance-map-link{display:block;text-align:center;margin-top:16px;padding:12px;border-radius:12px;background:#2563eb;color:#fff;text-decoration:none;font-weight:700}.attendance-location-note{margin-top:14px;font-size:13px;opacity:.75;padding:12px;border-radius:12px;background:rgba(128,128,128,.1)}@media(max-width:480px){.attendance-detail-grid{grid-template-columns:1fr}}
     </style>
@@ -397,8 +441,15 @@ leave requests, expense claims, and workforce records efficiently.<br><br>
                     <div class="card"><div class="card-label">Attendance Status</div><div class="card-value" id="attendanceStatus" style="font-size:21px">Not Checked In</div></div>
                     <div class="card"><div class="card-label">Today's Sessions</div><div class="card-value" id="sessionCount">0</div></div>
                 </div>
-                <div class="panel">
-                    <div class="panel-head"><h3>Attendance Action</h3></div>
+                <div class="panel attendance-hub">
+                    <div class="attendance-hub-heading">
+                        <div>
+                            <span class="attendance-eyebrow">DAILY ATTENDANCE</span>
+                            <h3>Attendance Hub</h3>
+                            <p>Your attendance journey</p>
+                        </div>
+                        <span class="attendance-hub-icon" aria-hidden="true">◷</span>
+                    </div>
                     <p class="notice" id="attendanceMessage">Check in when you start working.</p>
                     <div class="attendance-selfie-guidance">
                         <small>A live camera selfie is required for both check-in and check-out. Gallery uploads are not accepted.</small>
@@ -406,11 +457,29 @@ leave requests, expense claims, and workforce records efficiently.<br><br>
                     </div>
                     <div class="attendance-action-layout">
                         <div class="attendance-primary-actions">
-                            <button class="btn attendance-check-in" id="checkInBtn" onclick="checkIn()">Check In</button>
-                            <button class="btn btn-danger attendance-check-out" id="checkOutBtn" onclick="checkOut()">Check Out</button>
+                            <div class="attendance-action-card attendance-checkin-card">
+                                <span class="attendance-action-kicker">CHECK-IN</span>
+                                <h4>Start your workday</h4>
+                                <p>Take a selfie to record your arrival.</p>
+                                <button class="btn attendance-check-in" id="checkInBtn" onclick="checkIn()"><span aria-hidden="true">📷</span> Check-in selfie</button>
+                            </div>
+                            <div class="attendance-action-card attendance-checkout-card">
+                                <span class="attendance-action-kicker">CHECK-OUT</span>
+                                <h4>Complete your workday</h4>
+                                <p>Take a selfie to record your departure.</p>
+                                <button class="btn btn-danger attendance-check-out" id="checkOutBtn" onclick="checkOut()"><span aria-hidden="true">📷</span> Check-out selfie</button>
+                            </div>
                         </div>
                         <div class="attendance-refresh-action">
                             <button class="btn btn-light" type="button" onclick="loadTodayAttendance()">Refresh</button>
+                        </div>
+                    </div>
+                    <div class="attendance-security">
+                        <span class="attendance-security-title">Attendance security</span>
+                        <div class="attendance-security-items">
+                            <span><b aria-hidden="true">✓</b> GPS validation</span>
+                            <span><b aria-hidden="true">✓</b> Office IP</span>
+                            <span><b aria-hidden="true">✓</b> Selfie capture</span>
                         </div>
                     </div>
                 </div>
@@ -550,10 +619,18 @@ leave requests, expense claims, and workforce records efficiently.<br><br>
                         <div class="dashboard-card"><small>Overdue tasks</small><h2 id="taskOverdueCount">0</h2></div>
                     </div>
                 </div>
-                <div class="dashboard-card">
-                    <h3>Create and assign task</h3>
-                    <form id="createTaskForm" onsubmit="createTask(event)">
-                        <div class="form-grid">
+                <div class="dashboard-card task-create-card">
+                    <div class="task-create-heading">
+                        <div>
+                            <span class="task-create-eyebrow">TASK MANAGEMENT</span>
+                            <h3>Create and Assign Task</h3>
+                            <p>Organise work, set priorities and assign responsibility.</p>
+                        </div>
+                        <span class="task-create-icon" aria-hidden="true">✓</span>
+                    </div>
+                    <form id="createTaskForm" class="task-create-form" onsubmit="createTask(event)">
+                        <div class="task-form-section-title">Task details</div>
+                        <div class="form-grid task-form-grid">
                             <div class="form-group">
                                 <label for="newTaskTitle">Task title</label>
                                 <input id="newTaskTitle" type="text" maxlength="180" required placeholder="Enter task title">
@@ -583,8 +660,8 @@ leave requests, expense claims, and workforce records efficiently.<br><br>
                                 <textarea id="newTaskDescription" rows="4" maxlength="3000" placeholder="Describe the expected work"></textarea>
                             </div>
                         </div>
-                        <div class="form-actions">
-                            <button type="submit" id="createTaskButton">Create and assign task</button>
+                        <div class="form-actions task-form-actions">
+                            <button type="submit" id="createTaskButton" class="task-submit-button"><span aria-hidden="true">＋</span> Create and Assign Task</button>
                         </div>
                     </form>
                 </div>
@@ -1768,12 +1845,12 @@ function attendanceSelfieButton(record) {
 
     const buttons = [];
     if (record.hasCheckInSelfie) {
-        buttons.push(`<button type="button" class="attendance-location-chip" onclick="showAttendanceSelfie(${sessionId}, 'IN')">Check-in selfie</button>`);
+        buttons.push(`<button type="button" class="attendance-selfie-button attendance-selfie-in" aria-label="View check-in selfie" title="View check-in selfie" onclick="showAttendanceSelfie(${sessionId}, 'IN')"><span aria-hidden="true">📷</span> Check-in selfie</button>`);
     }
     if (record.hasCheckOutSelfie) {
-        buttons.push(`<button type="button" class="attendance-location-chip" onclick="showAttendanceSelfie(${sessionId}, 'OUT')">Check-out selfie</button>`);
+        buttons.push(`<button type="button" class="attendance-selfie-button attendance-selfie-out" aria-label="View check-out selfie" title="View check-out selfie" onclick="showAttendanceSelfie(${sessionId}, 'OUT')"><span aria-hidden="true">📷</span> Check-out selfie</button>`);
     }
-    return buttons.length ? buttons.join(" ") : "—";
+    return buttons.length ? `<div class="attendance-selfie-actions">${buttons.join("")}</div>` : "—";
 }
 
 function showAttendanceSelfie(sessionId, eventType) {
