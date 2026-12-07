@@ -21,14 +21,17 @@ public class LeaveService {
 
     private final LeaveRequestRepository leaveRepository;
     private final EmployeeRepository employeeRepository;
+    private final NotificationService notificationService;
 
     private final ZoneId indiaZone = ZoneId.of("Asia/Kolkata");
 
     public LeaveService(
             LeaveRequestRepository leaveRepository,
-            EmployeeRepository employeeRepository) {
+            EmployeeRepository employeeRepository,
+            NotificationService notificationService) {
         this.leaveRepository = leaveRepository;
         this.employeeRepository = employeeRepository;
+        this.notificationService = notificationService;
     }
 
     private Employee getLoggedInEmployee(Authentication authentication) {
@@ -175,6 +178,13 @@ public class LeaveService {
         request.setReviewedAt(LocalDateTime.now(indiaZone));
 
         leaveRepository.save(request);
+
+        if (request.getEmployee() != null) {
+            notificationService.notifyDecision(
+                request.getEmployee(), "LEAVE", request.getId(),
+                decision, request.getAdminRemarks()
+            );
+        }
 
         return toResponse(request);
     }

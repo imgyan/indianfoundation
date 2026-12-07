@@ -13,19 +13,22 @@
 
       .attendance-analytics{margin-top:22px;display:grid;gap:16px}
       .attendance-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-      .attendance-kpi,.attendance-analytics-card{padding:16px;border:1px solid rgba(128,128,128,.2);border-radius:14px;background:var(--card-bg,#fff);min-width:0}
+      .attendance-kpi,.attendance-analytics-card{padding:16px;border:1px solid var(--border-color);border-radius:14px;background:var(--bg-surface);color:var(--text-primary);min-width:0;box-shadow:var(--shadow-sm)}
       .attendance-kpi small{display:block;color:var(--text-secondary);font-size:12px}
-      .attendance-kpi strong{display:block;font-size:25px;margin-top:7px;color:var(--text-color,#172033)}
+      .attendance-kpi strong{display:block;font-size:25px;margin-top:7px;color:var(--text-primary)}
       .attendance-kpi span,.attendance-analytics-note{font-size:11px;color:var(--text-secondary)}
       .attendance-analytics-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-      .attendance-analytics-card h4{font-size:15px;margin:0 0 12px}
+      .attendance-analytics-card h4{font-size:15px;margin:0 0 12px;color:var(--text-primary)}
       .attendance-chart{display:grid;gap:9px}
-      .attendance-chart-row{display:grid;grid-template-columns:90px minmax(0,1fr) 32px;gap:8px;align-items:center;font-size:12px}
-      .attendance-chart-track{height:11px;border-radius:20px;background:rgba(128,128,128,.15);overflow:hidden}
-      .attendance-chart-bar{height:100%;background:#3185d8;border-radius:20px}
+      .attendance-chart-row{display:grid;grid-template-columns:90px minmax(0,1fr) 32px;gap:8px;align-items:center;font-size:12px;color:var(--text-primary)}
+      .attendance-chart-track{height:11px;border-radius:20px;background:var(--bg-surface-hover);overflow:hidden}
+      .attendance-chart-bar{height:100%;background:var(--accent-primary);border-radius:20px}
       .attendance-analytics-table-wrap{overflow-x:auto}
-      .attendance-analytics-table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}
-      .attendance-analytics-table th,.attendance-analytics-table td{padding:9px;border-bottom:1px solid rgba(128,128,128,.16);text-align:left}
+      .attendance-analytics-table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap;color:var(--text-primary);background:transparent}
+      .attendance-analytics-table th,.attendance-analytics-table td{padding:9px;border-bottom:1px solid var(--border-color);text-align:left}
+      .attendance-analytics-table th{color:var(--text-secondary);background:var(--bg-surface-alt)}
+      .attendance-analytics-table td{color:var(--text-primary);background:transparent}
+      .attendance-analytics-table tbody tr:hover td{background:var(--bg-surface-hover)}
       .attendance-analytics-toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:18px 0 10px}
       .attendance-export-actions{display:flex;gap:8px;flex-wrap:wrap}
       .attendance-export-actions button{padding:8px 11px;border:1px solid rgba(128,128,128,.3);border-radius:8px;background:transparent;color:inherit;cursor:pointer}
@@ -71,6 +74,30 @@
                     <button type="button" class="theme-btn" data-set-theme="cyberpunk">⚡ Cyberpunk Neon</button>
                     <button type="button" class="theme-btn" data-set-theme="glassmorphism">🌌 Aurora Glass</button>
                 </div>
+
+                <div class="notification-area">
+                    <button type="button" id="notificationBell"
+                            class="notification-bell"
+                            aria-label="Notifications"
+                            aria-expanded="false"
+                            onclick="toggleNotificationPanel()">
+                        <span aria-hidden="true">🔔</span>
+                        <span id="notificationUnreadCount" class="notification-count hidden">0</span>
+                    </button>
+                    <div id="notificationPanel" class="notification-panel hidden">
+                        <div class="notification-panel-head">
+                            <div>
+                                <strong>Notifications</strong>
+                                <small id="notificationPanelSubtitle">Your latest updates</small>
+                            </div>
+                            <button type="button" class="notification-read-all"
+                                    onclick="markAllNotificationsRead()">Mark all read</button>
+                        </div>
+                        <div id="notificationList" class="notification-list">
+                            <div class="notification-empty">Loading notifications...</div>
+                        </div>
+                    </div>
+                </div>
                 <div class="user-info">
                     <div class="avatar" id="avatar">U</div>
                     <div>
@@ -87,6 +114,33 @@
                     <h1 id="welcomeText">Welcome!</h1>
                     <p>Here is your company account overview.</p>
                 </div>
+
+                <div id="adminAnnouncementPanel" class="panel announcement-panel hidden">
+                    <div class="panel-head">
+                        <h3>📢 Company Announcement</h3>
+                    </div>
+                    <p class="notification-announcement-help">
+                        Publish an important update for all active employees.
+                    </p>
+                    <form onsubmit="publishAdminAnnouncement(event)">
+                        <div class="form-group">
+                            <label for="announcementTitle">Announcement title</label>
+                            <input id="announcementTitle" type="text" maxlength="180"
+                                   placeholder="Enter announcement title" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="announcementMessage">Message</label>
+                            <textarea id="announcementMessage" rows="3" maxlength="2000"
+                                      placeholder="Write your announcement..." required></textarea>
+                        </div>
+                        <div class="form-actions">
+                            <button id="publishAnnouncementButton" class="btn" type="submit">
+                                Publish to all active employees
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
 
                 <div class="cards" id="adminCards">
                     <div class="card">
@@ -3113,6 +3167,7 @@ function exportAdminAttendanceSummaryCSV() {
 
 
 				currentUser = user;
+				initializeNotificationCenter();
                 // Keep both open dashboards synchronized with attendance and request decisions.
                 if (window.dashboardHighlightRefreshTimer) clearInterval(window.dashboardHighlightRefreshTimer);
                 window.dashboardHighlightRefreshTimer = setInterval(() => {
@@ -4533,6 +4588,223 @@ function exportAdminAttendanceSummaryCSV() {
 
 
 
+
+
+
+                // Notification Center
+                function notificationEscape(value) {
+                    return String(value ?? "").replace(/[&<>"']/g, character => ({
+                        "&": "&amp;",
+                        "<": "&lt;",
+                        ">": "&gt;",
+                        '"': "&quot;",
+                        "'": "&#39;"
+                    })[character]);
+                }
+
+                function toggleNotificationPanel() {
+                    const panel = document.getElementById("notificationPanel");
+                    const bell = document.getElementById("notificationBell");
+                    if (!panel || !bell) return;
+
+                    const opening = panel.classList.contains("hidden");
+                    panel.classList.toggle("hidden", !opening);
+                    bell.setAttribute("aria-expanded", String(opening));
+
+                    if (opening) loadNotifications();
+                }
+
+                function closeNotificationPanel() {
+                    document.getElementById("notificationPanel")?.classList.add("hidden");
+                    document.getElementById("notificationBell")?.setAttribute("aria-expanded", "false");
+                }
+
+                function renderNotifications(items) {
+                    const list = document.getElementById("notificationList");
+                    if (!list) return;
+
+                    if (!Array.isArray(items) || items.length === 0) {
+                        list.innerHTML = '<div class="notification-empty">You have no notifications.</div>';
+                        return;
+                    }
+
+                    list.innerHTML = items.map(item => {
+                        const id = Number(item.id);
+                        if (!Number.isSafeInteger(id) || id <= 0) return "";
+
+                        const unread = !item.read && !item.readAt;
+                        const date = item.createdAt
+                            ? new Date(item.createdAt).toLocaleString()
+                            : "";
+
+                        return `
+                            <button type="button"
+                                    class="notification-item ${unread ? "unread" : ""}"
+                                    onclick="openNotification(${id}, '${notificationEscape(item.referenceType || "")}')">
+                                <span class="notification-item-dot">${unread ? "●" : "○"}</span>
+                                <span class="notification-item-content">
+                                    <strong>${notificationEscape(item.title || "Notification")}</strong>
+                                    <span>${notificationEscape(item.message || "")}</span>
+                                    <small>${notificationEscape(date)}</small>
+                                </span>
+                            </button>`;
+                    }).join("");
+
+                    if (!list.innerHTML.trim()) {
+                        list.innerHTML = '<div class="notification-empty">No notifications to display.</div>';
+                    }
+                }
+
+                async function loadNotifications() {
+                    try {
+                        const results = await Promise.all([
+                            api("/api/notifications"),
+                            api("/api/notifications/unread-count")
+                        ]);
+
+                        const items = Array.isArray(results[0])
+                            ? results[0]
+                            : (results[0]?.notifications || []);
+
+                        const count = Number(results[1]?.unreadCount || 0);
+                        const badge = document.getElementById("notificationUnreadCount");
+
+                        if (badge) {
+                            badge.textContent = count > 99 ? "99+" : String(count);
+                            badge.classList.toggle("hidden", count <= 0);
+                        }
+
+                        const subtitle = document.getElementById("notificationPanelSubtitle");
+                        if (subtitle) {
+                            subtitle.textContent = count
+                                ? `${count} unread notification(s)`
+                                : "You're all caught up";
+                        }
+
+                        renderNotifications(items);
+                    } catch (error) {
+                        console.warn("Unable to load notifications:", error);
+                        const list = document.getElementById("notificationList");
+                        if (list) {
+                            list.innerHTML =
+                                '<div class="notification-empty">Unable to load notifications. Please refresh.</div>';
+                        }
+                    }
+                }
+
+                async function openNotification(id, referenceType) {
+                    try {
+                        await api(`/api/notifications/${id}/read`, { method: "PATCH" });
+                        await loadNotifications();
+                    } catch (error) {
+                        console.warn("Unable to mark notification as read:", error);
+                    }
+
+                    closeNotificationPanel();
+
+                    const destinations = {
+                        LEAVE: "leave",
+                        EXPENSE: "expenses",
+                        ATTENDANCE: "attendance"
+                    };
+
+                    const target = destinations[String(referenceType || "").toUpperCase()];
+                    if (target) {
+                        const navLink = Array.from(document.querySelectorAll(".nav a"))
+                            .find(link => (link.getAttribute("onclick") || "")
+                                .includes(`showSection('${target}'`));
+
+                        showSection(target, navLink || null);
+                    }
+                }
+
+                async function markAllNotificationsRead() {
+                    try {
+                        await api("/api/notifications/read-all", { method: "PATCH" });
+                        await loadNotifications();
+                    } catch (error) {
+                        alert(error.message || "Unable to mark notifications as read.");
+                    }
+                }
+
+                async function publishAdminAnnouncement(event) {
+                    event.preventDefault();
+
+                    if (currentUser?.role !== "ADMIN") {
+                        alert("Only Admin can publish announcements.");
+                        return;
+                    }
+
+                    const titleInput = document.getElementById("announcementTitle");
+                    const messageInput = document.getElementById("announcementMessage");
+                    const button = document.getElementById("publishAnnouncementButton");
+
+                    const title = titleInput.value.trim();
+                    const message = messageInput.value.trim();
+
+                    if (!title || !message) {
+                        alert("Please enter both an announcement title and message.");
+                        return;
+                    }
+
+                    button.disabled = true;
+                    button.textContent = "Publishing...";
+
+                    try {
+                        const result = await api("/api/notifications/admin/announcements", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ title, message })
+                        });
+
+                        titleInput.value = "";
+                        messageInput.value = "";
+
+                        alert(result.message ||
+                            `Announcement published to ${result.recipientCount ?? "all"} active employees.`);
+
+                        await loadNotifications();
+                    } catch (error) {
+                        alert(error.message || "Unable to publish announcement.");
+                    } finally {
+                        button.disabled = false;
+                        button.textContent = "Publish to all active employees";
+                    }
+                }
+
+                function initializeNotificationCenter() {
+                    const announcementPanel = document.getElementById("adminAnnouncementPanel");
+
+                    if (announcementPanel) {
+                        announcementPanel.classList.toggle(
+                            "hidden",
+                            currentUser?.role !== "ADMIN"
+                        );
+                    }
+
+                    loadNotifications();
+
+                    if (window.notificationRefreshTimer) {
+                        clearInterval(window.notificationRefreshTimer);
+                    }
+
+                    // Refresh unread count and history while the dashboard is open.
+                    window.notificationRefreshTimer = setInterval(() => {
+                        if (document.visibilityState === "visible" && currentUser) {
+                            loadNotifications();
+                        }
+                    }, 30000);
+
+                    if (!window.notificationOutsideClickHandlerInstalled) {
+                        document.addEventListener("click", event => {
+                            const area = document.querySelector(".notification-area");
+                            if (area && !area.contains(event.target)) {
+                                closeNotificationPanel();
+                            }
+                        });
+                        window.notificationOutsideClickHandlerInstalled = true;
+                    }
+                }
 
 
 		initializeDashboard();
