@@ -1829,3 +1829,18 @@ tr:hover td {
         flex: 1;
     }
 }
+
+
+/* Employee profile photo in the dashboard top-right avatar */
+.avatar {
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.avatar .topbar-avatar-photo {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+}

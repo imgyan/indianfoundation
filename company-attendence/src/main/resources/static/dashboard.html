@@ -2750,6 +2750,30 @@ function exportAdminAttendanceSummaryCSV() {
 
 
 
+
+                // ================= TOPBAR PROFILE AVATAR =================
+                function refreshTopbarAvatar() {
+                    const avatar = document.getElementById("avatar");
+                    if (!avatar) return;
+
+                    const fallback = (currentUser?.name || "U").charAt(0).toUpperCase();
+                    avatar.textContent = fallback;
+
+                    const image = new Image();
+                    image.className = "topbar-avatar-photo";
+                    image.alt = "Profile photo";
+
+                    image.onload = () => {
+                        avatar.replaceChildren(image);
+                    };
+
+                    image.onerror = () => {
+                        avatar.textContent = fallback;
+                    };
+
+                    image.src = "/api/profile/me/photo?v=" + Date.now();
+                }
+
                 // ================= EMPLOYEE PROFILE FILES =================
 
                 async function loadMyPhoto() {
@@ -2800,6 +2824,7 @@ function exportAdminAttendanceSummaryCSV() {
                         message.textContent = result?.message || "Profile photo uploaded.";
                         input.value = "";
                         await loadMyPhoto();
+                        refreshTopbarAvatar();
                     } catch (error) {
                         message.textContent = error.message || "Unable to upload photo.";
                     } finally {
@@ -2816,6 +2841,7 @@ function exportAdminAttendanceSummaryCSV() {
                         const result = await api("/api/profile/me/photo", { method: "DELETE" });
                         message.textContent = result?.message || "Profile photo deleted.";
                         await loadMyPhoto();
+                        refreshTopbarAvatar();
                     } catch (error) {
                         message.textContent = error.message || "Unable to delete photo.";
                     } finally {
@@ -3812,6 +3838,7 @@ function exportAdminAttendanceSummaryCSV() {
 
 
 					user.name.charAt(0).toUpperCase();
+                                refreshTopbarAvatar();
 
 
 
