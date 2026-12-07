@@ -1623,3 +1623,209 @@ tr:hover td {
         padding-right: 9px;
     }
 }
+
+
+/* Employee profile photo and document management */
+.employee-files-card {
+    overflow: hidden;
+}
+
+.employee-photo-layout {
+    display: grid;
+    grid-template-columns: 150px minmax(0, 1fr);
+    align-items: center;
+    gap: 22px;
+}
+
+.employee-photo-preview {
+    width: 140px;
+    height: 140px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border: 1px dashed var(--border-strong);
+    border-radius: 14px;
+    background: var(--bg-surface-alt);
+    color: var(--text-muted);
+    text-align: center;
+    font-size: 12px;
+    padding: 8px;
+}
+
+.employee-photo-preview img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 10px;
+}
+
+.employee-file-controls {
+    min-width: 0;
+}
+
+.employee-file-help,
+.employee-file-empty {
+    color: var(--text-muted);
+    font-size: 13px;
+    margin-bottom: 12px;
+}
+
+.employee-documents-list {
+    margin-top: 14px;
+}
+
+.employee-document-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 12px 0;
+    border-top: 1px solid var(--border-color);
+}
+
+.employee-document-info {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    overflow-wrap: anywhere;
+}
+
+.employee-document-info strong {
+    color: var(--text-primary);
+    font-size: 13px;
+}
+
+.employee-document-info small {
+    color: var(--text-muted);
+    font-size: 11px;
+}
+
+.employee-document-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 7px;
+    flex-shrink: 0;
+}
+
+.employee-document-actions .btn {
+    padding: 7px 10px;
+}
+
+/* Attendance action hierarchy */
+.attendance-selfie-guidance {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-width: 560px;
+    margin: 12px 0 18px;
+    color: var(--text-secondary);
+}
+
+.attendance-selfie-guidance small {
+    line-height: 1.5;
+}
+
+.attendance-action-layout {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px;
+    padding-top: 4px;
+}
+
+.attendance-primary-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.attendance-primary-actions .btn {
+    min-width: 150px;
+    min-height: 46px;
+    padding: 12px 22px;
+    font-size: 14px;
+}
+
+.attendance-primary-actions .attendance-check-in {
+    background: var(--success-soft-bg);
+    color: var(--success-soft-text);
+    border-color: var(--border-color);
+}
+
+.attendance-primary-actions .attendance-check-in:hover {
+    filter: brightness(0.96);
+}
+
+.attendance-primary-actions .attendance-check-out {
+    min-width: 150px;
+}
+
+.attendance-refresh-action .btn {
+    min-height: 42px;
+}
+
+.attendance-primary-actions .btn:disabled,
+.attendance-refresh-action .btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+    .employee-photo-layout {
+        grid-template-columns: 1fr;
+        justify-items: start;
+        gap: 14px;
+    }
+
+    .employee-photo-preview {
+        width: 120px;
+        height: 120px;
+    }
+
+    .employee-document-row {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .employee-document-actions {
+        width: 100%;
+    }
+
+    .attendance-action-layout {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .attendance-primary-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        width: 100%;
+    }
+
+    .attendance-primary-actions .btn {
+        min-width: 0;
+        width: 100%;
+        min-height: 48px;
+        padding: 10px 8px;
+    }
+
+    .attendance-refresh-action {
+        display: flex;
+        justify-content: flex-end;
+    }
+}
+
+@media (max-width: 380px) {
+    .attendance-primary-actions {
+        grid-template-columns: 1fr;
+    }
+
+    .employee-document-actions .btn {
+        flex: 1;
+    }
+}
