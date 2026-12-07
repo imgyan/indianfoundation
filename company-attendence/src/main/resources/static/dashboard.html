@@ -2500,7 +2500,52 @@ function exportAdminAttendanceSummaryCSV() {
 
 
 				const expenses = await expenseRequest("/api/expenses/admin/all");
-                adminExpenseRecords = Array.isArray(expenses) ?
+                adminExpenseRecords = Array.isArray(expenses) ? expenses : [];
+                window.adminExpenseEmployees = [];
+                try {
+                    const employees = await api("/api/admin/employees");
+                    window.adminExpenseEmployees = Array.isArray(employees) ? employees : [];
+                } catch (employeeLoadError) {
+                    console.warn("Could not load employee list for expense filters; using employees in expense records.", employeeLoadError);
+                }
+                const typeSelect = document.getElementById("adminExpenseFilterType");
+                if (typeSelect) typeSelect.value = "ALL";
+                const statusSelect = document.getElementById("adminExpenseStatusFilter");
+                if (statusSelect && !window.keepPendingExpenseFilter) statusSelect.value = "ALL";
+                const employeeSelect = document.getElementById("adminExpenseEmployeeSelect");
+                if (employeeSelect) employeeSelect.value = "";
+                handleAdminExpenseFilterChange();
+
+
+
+
+
+
+
+			} catch (error) {
+
+
+
+				container.innerHTML =
+
+
+
+					`<p>${escapeExpenseHTML(error.message)}</p>`;
+
+
+
+			}
+
+
+
+		}
+
+
+
+
+
+
+
                 // ================= EMPLOYEE PROFILE FILES =================
 
                 async function loadMyPhoto() {
@@ -2660,51 +2705,6 @@ function exportAdminAttendanceSummaryCSV() {
                         message.textContent = error.message || "Unable to delete document.";
                     }
                 }
-
- expenses : [];
-                window.adminExpenseEmployees = [];
-                try {
-                    const employees = await api("/api/admin/employees");
-                    window.adminExpenseEmployees = Array.isArray(employees) ? employees : [];
-                } catch (employeeLoadError) {
-                    console.warn("Could not load employee list for expense filters; using employees in expense records.", employeeLoadError);
-                }
-                const typeSelect = document.getElementById("adminExpenseFilterType");
-                if (typeSelect) typeSelect.value = "ALL";
-                const statusSelect = document.getElementById("adminExpenseStatusFilter");
-                if (statusSelect && !window.keepPendingExpenseFilter) statusSelect.value = "ALL";
-                const employeeSelect = document.getElementById("adminExpenseEmployeeSelect");
-                if (employeeSelect) employeeSelect.value = "";
-                handleAdminExpenseFilterChange();
-
-
-
-
-
-
-
-			} catch (error) {
-
-
-
-				container.innerHTML =
-
-
-
-					`<p>${escapeExpenseHTML(error.message)}</p>`;
-
-
-
-			}
-
-
-
-		}
-
-
-
-
-
 
 
 		async function reviewExpense(id, decision) {
