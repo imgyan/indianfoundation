@@ -1343,6 +1343,7 @@ async function runAttendanceAction(action) {
 
         attendanceUpdated = true;
         await loadTodayAttendance();
+        await refreshAdminAttendanceAutomatically();
     } catch (error) {
         message.textContent = error.message || "Attendance could not be submitted.";
         status.textContent = "Attendance was not submitted.";
@@ -1585,12 +1586,12 @@ function locationLabelText(label) {
 			document.body.appendChild(overlay);
 		}
 
-		async function loadAdminAttendance() {
+		async function loadAdminAttendance(silent = false) {
     const from = document.getElementById("adminFrom").value;
     const to = document.getElementById("adminTo").value;
 
     if (!from || !to) {
-        alert("Please select both dates.");
+        if (!silent) alert("Please select both dates.");
         return;
     }
 
@@ -1629,7 +1630,40 @@ function locationLabelText(label) {
         if (tbody) tbody.innerHTML =
             '<tr><td colspan="10" class="empty">Unable to load attendance records.</td></tr>';
         console.error("Attendance report failed:", results[0].reason);
-        alert(results[0].reason?.message || "Unable to load attendance report.");
+        if (!silent) alert(results[0].reason?.message || "Unable to load attendance report.");
+    }
+}
+
+async function refreshAdminAttendanceAutomatically() {
+    if (!currentUser || currentUser.role !== "ADMIN") return;
+    if (document.visibilityState !== "visible") return;
+
+    const section = document.getElementById("attendance");
+    const panel = document.getElementById("adminAttendancePanel");
+    if (!section || section.classList.contains("hidden")) return;
+    if (!panel || panel.classList.contains("hidden")) return;
+
+    const from = document.getElementById("adminFrom")?.value;
+    const to = document.getElementById("adminTo")?.value;
+    if (!from || !to) return;
+
+    const today = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Kolkata",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit"
+    }).format(new Date());
+
+    if (today < from || today > to) return;
+    if (window.adminAttendanceAutoRefreshInProgress) return;
+
+    window.adminAttendanceAutoRefreshInProgress = true;
+    try {
+        await loadAdminAttendance(true);
+    } catch (error) {
+        console.warn("Automatic attendance report refresh failed:", error);
+    } finally {
+        window.adminAttendanceAutoRefreshInProgress = false;
     }
 }
 
@@ -3677,6 +3711,10 @@ function exportAdminAttendanceSummaryCSV() {
                         loadDashboardHighlights(currentUser.role);
                     }
                 }, 20000);
+                if (window.adminAttendanceRefreshTimer) clearInterval(window.adminAttendanceRefreshTimer);
+                window.adminAttendanceRefreshTimer = setInterval(() => {
+                    refreshAdminAttendanceAutomatically();
+                }, 30000);
 
 
 
