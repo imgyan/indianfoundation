@@ -304,6 +304,23 @@ public class NotificationService {
         return true;
     }
 
+    @Transactional
+    public void notifyTaskAssigned(Employee recipient, Long taskId, String taskTitle) {
+        if (recipient == null || !recipient.isActive()) {
+            return;
+        }
+
+        create(
+                recipient,
+                "TASK_ASSIGNED",
+                "New task assigned",
+                "You have been assigned a task: " + taskTitle,
+                "TASK",
+                taskId,
+                null
+        );
+    }
+
     private Map<String, Object> toResponse(Notification notification) {
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("id", notification.getId());

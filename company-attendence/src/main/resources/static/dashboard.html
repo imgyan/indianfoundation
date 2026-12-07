@@ -58,6 +58,8 @@
                 <a onclick="showSection('leave',this)">▣ &nbsp; Leave Management</a>
                 <a onclick="showSection('expenses',this)">₹ &nbsp; Expenses</a>
                 <a onclick="showSection('profile',this)">♙ &nbsp; My Profile</a>
+                <a id="myTasksMenu" onclick="showSection('myTasks',this);loadMyTasks()">✓ &nbsp; My Tasks</a>
+                <a id="taskManagementMenu" onclick="showSection('taskManagement',this);loadTaskManagement()">▤ &nbsp; Task Management</a>
             </nav>
         </div>
         <div class="sidebar-bottom">
@@ -511,6 +513,97 @@ leave requests, expense claims, and workforce records efficiently.<br><br>
                     <div id="adminExpenseList"><p>Loading expense claims...</p></div>
                 </div>
             </section>
+
+            <section id="myTasks" class="page-section hidden">
+                <div class="section-header">
+                    <h2>My Tasks</h2>
+                    <p>View your assigned work and update task progress.</p>
+                </div>
+                <div class="dashboard-card">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+                        <h3>Assigned to me</h3>
+                        <button type="button" class="btn" onclick="loadMyTasks()">Refresh</button>
+                    </div>
+                    <div class="table-wrap" style="margin-top:16px">
+                        <table>
+                            <thead><tr><th>Task</th><th>Priority</th><th>Deadline</th><th>Status</th><th>Update progress</th></tr></thead>
+                            <tbody id="myTasksTable">
+                                <tr><td colspan="5" class="empty">Open My Tasks to load your assignments.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <section id="taskManagement" class="page-section hidden">
+                <div class="section-header">
+                    <h2>Task Management</h2>
+                    <p>Create tasks, assign employees and monitor progress.</p>
+                </div>
+                <div class="dashboard-card">
+                    <h3>Task overview</h3>
+                    <div class="form-grid" style="margin-top:14px">
+                        <div class="dashboard-card"><small>Total tasks</small><h2 id="taskTotalCount">0</h2></div>
+                        <div class="dashboard-card"><small>Pending assignments</small><h2 id="taskPendingCount">0</h2></div>
+                        <div class="dashboard-card"><small>In progress</small><h2 id="taskInProgressCount">0</h2></div>
+                        <div class="dashboard-card"><small>Completed</small><h2 id="taskCompletedCount">0</h2></div>
+                        <div class="dashboard-card"><small>Overdue tasks</small><h2 id="taskOverdueCount">0</h2></div>
+                    </div>
+                </div>
+                <div class="dashboard-card">
+                    <h3>Create and assign task</h3>
+                    <form id="createTaskForm" onsubmit="createTask(event)">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="newTaskTitle">Task title</label>
+                                <input id="newTaskTitle" type="text" maxlength="180" required placeholder="Enter task title">
+                            </div>
+                            <div class="form-group">
+                                <label for="newTaskDeadline">Deadline</label>
+                                <input id="newTaskDeadline" type="date" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="newTaskPriority">Priority</label>
+                                <select id="newTaskPriority" required>
+                                    <option value="LOW">Low</option>
+                                    <option value="MEDIUM" selected>Medium</option>
+                                    <option value="HIGH">High</option>
+                                    <option value="CRITICAL">Critical</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="newTaskEmployees">Assign employees</label>
+                                <select id="newTaskEmployees" multiple required size="5" style="min-height:120px">
+                                    <option value="">Loading employees...</option>
+                                </select>
+                                <small style="color:var(--text-muted)">Use Ctrl (Windows) or Command (Mac) to select multiple employees.</small>
+                            </div>
+                            <div class="form-group full-width">
+                                <label for="newTaskDescription">Description</label>
+                                <textarea id="newTaskDescription" rows="4" maxlength="3000" placeholder="Describe the expected work"></textarea>
+                            </div>
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" id="createTaskButton">Create and assign task</button>
+                        </div>
+                    </form>
+                </div>
+                <div class="dashboard-card">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+                        <h3>All tasks</h3>
+                        <button type="button" class="btn" onclick="loadTaskManagement()">Refresh</button>
+                    </div>
+                    <div class="table-wrap" style="margin-top:16px">
+                        <table>
+                            <thead><tr><th>Task</th><th>Deadline</th><th>Priority</th><th>Progress</th><th>Employees and status</th><th>Action</th></tr></thead>
+                            <tbody id="adminTasksTable">
+                                <tr><td colspan="6" class="empty">Open Task Management to load tasks.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
         </div>
     </main>
 </div>
@@ -3773,6 +3866,7 @@ function exportAdminAttendanceSummaryCSV() {
 
 
 					document.getElementById("employeeMenu").classList.add("hidden");
+                    document.getElementById("taskManagementMenu")?.classList.add("hidden");
 
 
 
@@ -3997,11 +4091,11 @@ function exportAdminAttendanceSummaryCSV() {
 
 
 
-			if (sectionId === "employees" && currentUser?.role !== "ADMIN") {
+			if ((sectionId === "employees" || sectionId === "taskManagement") && currentUser?.role !== "ADMIN") {
 
 
 
-				alert("Only Admin can access employee management.");
+				alert("Only administrators can access this section.");
 
 
 
@@ -4145,10 +4239,15 @@ function exportAdminAttendanceSummaryCSV() {
 
 
 
-				profile: "My Profile"
+				profile: "My Profile",
 
 
 
+				myTasks: "My Tasks",
+
+
+
+				taskManagement: "Task Management"
 			};
 
 
@@ -5481,6 +5580,244 @@ function exportAdminAttendanceSummaryCSV() {
                         window.notificationOutsideClickHandlerInstalled = true;
                     }
                 }
+
+
+
+        function taskPriorityLabel(value) {
+            return String(value || "MEDIUM").replaceAll("_", " ");
+        }
+
+        function taskStatusLabel(value) {
+            return String(value || "PENDING").replaceAll("_", " ");
+        }
+
+        function taskDateLabel(value) {
+            if (!value) return "—";
+            const parts = String(value).slice(0, 10).split("-");
+            return parts.length === 3
+                ? `${parts[2]}-${parts[1]}-${parts[0]}`
+                : String(value);
+        }
+
+        async function loadMyTasks() {
+            const body = document.getElementById("myTasksTable");
+            if (!body) return;
+
+            body.innerHTML = '<tr><td colspan="5">Loading your tasks...</td></tr>';
+
+            try {
+                const tasks = await api("/api/tasks/my");
+
+                if (!Array.isArray(tasks) || !tasks.length) {
+                    body.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:24px">No tasks assigned to you.</td></tr>';
+                    return;
+                }
+
+                body.innerHTML = tasks.map(task => {
+                    const status = String(task.status || "PENDING").toUpperCase();
+                    const taskStatus = String(task.taskStatus || "ACTIVE").toUpperCase();
+                    const disabled = taskStatus !== "ACTIVE" ? "disabled" : "";
+                    const overdue = task.overdue
+                        ? '<span class="status-badge rejected">OVERDUE</span>'
+                        : "";
+
+                    return `<tr>
+                        <td style="white-space:normal;min-width:180px">
+                            <strong>${escapeHtml(task.title)}</strong>
+                            <small style="display:block;white-space:normal">${escapeHtml(task.description || "")}</small>
+                            ${overdue}
+                        </td>
+                        <td>${escapeHtml(taskPriorityLabel(task.priority))}</td>
+                        <td>${escapeHtml(taskDateLabel(task.deadline))}</td>
+                        <td>${escapeHtml(taskStatusLabel(status))}</td>
+                        <td>
+                            <select aria-label="Update task status" ${disabled}
+                                onchange="updateMyTaskStatus(${Number(task.assignmentId)},this.value)">
+                                <option value="PENDING" ${status === "PENDING" ? "selected" : ""}>Pending</option>
+                                <option value="IN_PROGRESS" ${status === "IN_PROGRESS" ? "selected" : ""}>In Progress</option>
+                                <option value="COMPLETED" ${status === "COMPLETED" ? "selected" : ""}>Completed</option>
+                            </select>
+                        </td>
+                    </tr>`;
+                }).join("");
+            } catch (error) {
+                body.innerHTML = `<tr><td colspan="5" style="text-align:center">${escapeHtml(error.message || "Unable to load tasks.")}</td></tr>`;
+            }
+        }
+
+        async function updateMyTaskStatus(assignmentId, status) {
+            try {
+                await api(`/api/tasks/my/${Number(assignmentId)}/status`, {
+                    method: "PUT",
+                    headers: {"Content-Type": "application/json"},
+                    body: JSON.stringify({status})
+                });
+
+                window.showToast("Task status updated.", "success");
+                await loadMyTasks();
+            } catch (error) {
+                window.showToast(error.message || "Unable to update task.", "error");
+                await loadMyTasks();
+            }
+        }
+
+        async function loadTaskManagement() {
+            if (currentUser?.role !== "ADMIN") {
+                window.showToast("Only Admin can access Task Management.", "error");
+                return;
+            }
+
+            const body = document.getElementById("adminTasksTable");
+            if (!body) return;
+
+            body.innerHTML = '<tr><td colspan="6">Loading tasks...</td></tr>';
+
+            try {
+                const [tasks, employees] = await Promise.all([
+                    api("/api/tasks/admin/all"),
+                    api("/api/admin/employees")
+                ]);
+
+                const employeeSelect = document.getElementById("newTaskEmployees");
+                const activeEmployees = (Array.isArray(employees) ? employees : [])
+                    .filter(employee =>
+                        employee.active === true && employee.role === "EMPLOYEE"
+                    );
+
+                employeeSelect.innerHTML = activeEmployees.length
+                    ? activeEmployees.map(employee =>
+                        `<option value="${Number(employee.id)}">${escapeHtml(employee.name)} (${escapeHtml(employee.employeeId || "")})</option>`
+                      ).join("")
+                    : '<option value="">No active employees available</option>';
+
+                const list = Array.isArray(tasks) ? tasks : [];
+
+                document.getElementById("taskTotalCount").textContent = list.length;
+                document.getElementById("taskPendingCount").textContent =
+                    list.reduce((sum, task) => sum + Number(task.pendingCount || 0), 0);
+                document.getElementById("taskInProgressCount").textContent =
+                    list.reduce((sum, task) => sum + Number(task.inProgressCount || 0), 0);
+                document.getElementById("taskCompletedCount").textContent =
+                    list.reduce((sum, task) => sum + Number(task.completedCount || 0), 0);
+                document.getElementById("taskOverdueCount").textContent =
+                    list.filter(task => task.overdue === true).length;
+
+                if (!list.length) {
+                    body.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:24px">No tasks created yet.</td></tr>';
+                    return;
+                }
+
+                body.innerHTML = list.map(task => {
+                    const assignments = Array.isArray(task.assignments) ? task.assignments : [];
+                    const people = assignments.length
+                        ? assignments.map(person =>
+                            `<div style="margin-bottom:7px">
+                                <strong>${escapeHtml(person.employeeName || person.employeeId || "Employee")}</strong>
+                                <small style="display:block">${escapeHtml(person.department || "")} · ${escapeHtml(taskStatusLabel(person.status))}</small>
+                            </div>`
+                          ).join("")
+                        : "No assignments";
+
+                    const progress =
+                        `${Number(task.completedCount || 0)} / ${Number(task.totalAssignees || 0)} completed`;
+                    const cancelled = String(task.status || "").toUpperCase() === "CANCELLED";
+                    const overdue = task.overdue === true
+                        ? '<span class="status-badge rejected">OVERDUE</span>'
+                        : "";
+
+                    return `<tr>
+                        <td style="white-space:normal;min-width:180px">
+                            <strong>${escapeHtml(task.title)}</strong>
+                            <small style="display:block;white-space:normal">${escapeHtml(task.description || "")}</small>
+                            ${overdue}
+                            ${cancelled ? '<span class="status-badge rejected">CANCELLED</span>' : ""}
+                        </td>
+                        <td>${escapeHtml(taskDateLabel(task.deadline))}</td>
+                        <td>${escapeHtml(taskPriorityLabel(task.priority))}</td>
+                        <td>${escapeHtml(progress)}</td>
+                        <td style="white-space:normal;min-width:180px">${people}</td>
+                        <td>${cancelled ? "—" : `<button type="button" class="btn" onclick="cancelWorkTask(${Number(task.id)})">Cancel</button>`}</td>
+                    </tr>`;
+                }).join("");
+            } catch (error) {
+                body.innerHTML = `<tr><td colspan="6" style="text-align:center">${escapeHtml(error.message || "Unable to load tasks.")}</td></tr>`;
+            }
+        }
+
+        async function createTask(event) {
+            event.preventDefault();
+
+            if (currentUser?.role !== "ADMIN") {
+                window.showToast("Only Admin can create tasks.", "error");
+                return;
+            }
+
+            const title = document.getElementById("newTaskTitle").value.trim();
+            const description = document.getElementById("newTaskDescription").value.trim();
+            const deadline = document.getElementById("newTaskDeadline").value;
+            const priority = document.getElementById("newTaskPriority").value;
+            const employeeIds = Array.from(
+                document.getElementById("newTaskEmployees").selectedOptions
+            ).map(option => Number(option.value))
+             .filter(id => Number.isSafeInteger(id) && id > 0);
+
+            if (!title || !deadline || !employeeIds.length) {
+                window.showToast("Enter a title and deadline, and select at least one employee.", "warning");
+                return;
+            }
+
+            const button = document.getElementById("createTaskButton");
+            button.disabled = true;
+
+            try {
+                await api("/api/tasks/admin", {
+                    method: "POST",
+                    headers: {"Content-Type": "application/json"},
+                    body: JSON.stringify({
+                        title,
+                        description,
+                        deadline,
+                        priority,
+                        employeeIds
+                    })
+                });
+
+                document.getElementById("createTaskForm").reset();
+                window.showToast("Task created and assigned successfully.", "success");
+                await loadTaskManagement();
+            } catch (error) {
+                window.showToast(error.message || "Unable to create task.", "error");
+            } finally {
+                button.disabled = false;
+            }
+        }
+
+        async function cancelWorkTask(taskId) {
+            if (currentUser?.role !== "ADMIN") return;
+
+            const confirmed = await window.showConfirm(
+                "Cancel this task? Employees will no longer be able to update its status.",
+                {
+                    title: "Cancel task",
+                    icon: "⚠",
+                    okText: "Cancel task",
+                    danger: true
+                }
+            );
+
+            if (!confirmed) return;
+
+            try {
+                await api(`/api/tasks/admin/${Number(taskId)}`, {
+                    method: "DELETE"
+                });
+
+                window.showToast("Task cancelled.", "success");
+                await loadTaskManagement();
+            } catch (error) {
+                window.showToast(error.message || "Unable to cancel task.", "error");
+            }
+        }
 
 
 		initializeDashboard();
