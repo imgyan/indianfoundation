@@ -1831,16 +1831,26 @@ tr:hover td {
 }
 
 
-/* Employee profile photo in the dashboard top-right avatar */
+/* Employee profile photo: strictly contained inside circular avatar */
 .avatar {
+    position: relative;
     overflow: hidden;
     flex-shrink: 0;
+    padding: 0;
+    box-sizing: border-box;
 }
 
 .avatar .topbar-avatar-photo {
+    position: absolute;
+    inset: 0;
     display: block;
-    width: 100%;
-    height: 100%;
+    width: 100% !important;
+    height: 100% !important;
+    min-width: 0;
+    min-height: 0;
+    max-width: 100%;
+    max-height: 100%;
     border-radius: 50%;
     object-fit: cover;
+    box-sizing: border-box;
 }
