@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.attendance.entity.AttendanceSession;
 import com.attendance.repository.AttendanceSessionRepository;
+import com.attendance.service.NotificationService;
 
 @Component
 public class AttendanceScheduler {
@@ -18,10 +19,27 @@ public class AttendanceScheduler {
             ZoneId.of("Asia/Kolkata");
 
     private final AttendanceSessionRepository attendanceRepository;
+    private final NotificationService notificationService;
 
     public AttendanceScheduler(
-            AttendanceSessionRepository attendanceRepository) {
+            AttendanceSessionRepository attendanceRepository,
+            NotificationService notificationService) {
         this.attendanceRepository = attendanceRepository;
+        this.notificationService = notificationService;
+    }
+
+    // Runs every five minutes for overdue open sessions.
+    @Scheduled(fixedDelay = 300000)
+    @Transactional
+    public void notifyMissingCheckouts() {
+        LocalDateTime cutoff = LocalDateTime.now(INDIA).minusHours(8);
+
+        List<AttendanceSession> overdueOpenSessions =
+                attendanceRepository.findByCheckOutIsNullAndCheckInBefore(cutoff);
+
+        for (AttendanceSession session : overdueOpenSessions) {
+            notificationService.notifyMissingCheckout(session);
+        }
     }
 
     // Runs every midnight in India.

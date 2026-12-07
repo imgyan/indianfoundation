@@ -5,6 +5,7 @@ import com.attendance.repository.EmployeeRepository;
 import com.attendance.repository.AttendanceSessionRepository;
 import com.attendance.repository.ExpenseRepository;
 import com.attendance.repository.LeaveRequestRepository;
+import com.attendance.service.NotificationService;
 import com.attendance.entity.AttendanceSession;
 import com.attendance.entity.Expense;
 import com.attendance.entity.LeaveRequest;
@@ -34,15 +35,18 @@ public class EmployeeController {
     private final AttendanceSessionRepository attendanceRepository;
     private final ExpenseRepository expenseRepository;
     private final LeaveRequestRepository leaveRepository;
+    private final NotificationService notificationService;
 
     public EmployeeController(EmployeeRepository employeeRepository, PasswordEncoder passwordEncoder,
             AttendanceSessionRepository attendanceRepository, ExpenseRepository expenseRepository,
-            LeaveRequestRepository leaveRepository) {
+            LeaveRequestRepository leaveRepository,
+            NotificationService notificationService) {
         this.employeeRepository = employeeRepository;
         this.passwordEncoder = passwordEncoder;
         this.attendanceRepository = attendanceRepository;
         this.expenseRepository = expenseRepository;
         this.leaveRepository = leaveRepository;
+        this.notificationService = notificationService;
     }
 
 	@GetMapping
@@ -222,6 +226,10 @@ public class EmployeeController {
         }
         leaveRepository.saveAll(leaveRequests);
         leaveRepository.flush();
+
+        // Detach notifications before deleting the employee to avoid FK violations.
+        // Notification employee ID/name snapshots preserve the historical recipient.
+        notificationService.detachEmployeeNotifications(id);
 
         employeeRepository.delete(employee);
         employeeRepository.flush();

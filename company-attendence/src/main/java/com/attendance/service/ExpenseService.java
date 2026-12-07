@@ -60,6 +60,8 @@ public class ExpenseService {
 
 	private final EmployeeRepository employeeRepository;
 
+	private final NotificationService notificationService;
+
 	private final Path uploadDirectory;
 
 	private final ZoneId indiaZone = ZoneId.of("Asia/Kolkata");
@@ -70,11 +72,15 @@ public class ExpenseService {
 
 			EmployeeRepository employeeRepository,
 
+			NotificationService notificationService,
+
 			@Value("${app.upload.dir:./private-uploads/expenses}") String uploadDir) {
 
 		this.expenseRepository = expenseRepository;
 
 		this.employeeRepository = employeeRepository;
+
+		this.notificationService = notificationService;
 
 		this.uploadDirectory = Paths.get(uploadDir).toAbsolutePath().normalize();
 
@@ -545,7 +551,16 @@ public void deleteExpense(
 
 		expense.setReviewedAt(LocalDateTime.now(indiaZone));
 
-		return toResponse(expenseRepository.save(expense));
+		Expense saved = expenseRepository.save(expense);
+
+		if (saved.getEmployee() != null) {
+			notificationService.notifyDecision(
+					saved.getEmployee(), "EXPENSE", saved.getId(),
+					decision, saved.getAdminRemarks()
+			);
+		}
+
+		return toResponse(saved);
 
 	}
 
