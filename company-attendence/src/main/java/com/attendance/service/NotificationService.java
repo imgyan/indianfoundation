@@ -155,6 +155,54 @@ public class NotificationService {
     }
 
     @Transactional
+    public int notifyAdminSubmission(
+            Employee submitter,
+            String requestType,
+            Long referenceId,
+            String summary) {
+
+        if (submitter == null || referenceId == null) {
+            return 0;
+        }
+
+        String normalizedType = requestType == null
+                ? ""
+                : requestType.trim().toUpperCase();
+
+        if (!"LEAVE".equals(normalizedType) && !"EXPENSE".equals(normalizedType)) {
+            throw new IllegalArgumentException("Unsupported notification request type.");
+        }
+
+        String title = normalizedType.equals("LEAVE")
+                ? "New leave request"
+                : "New expense claim";
+
+        String message = submitter.getName() + " (" + submitter.getEmployeeId()
+                + ") submitted " + (normalizedType.equals("LEAVE") ? "a leave request" : "an expense claim");
+
+        if (summary != null && !summary.isBlank()) {
+            message += ": " + summary.trim();
+        }
+
+        int count = 0;
+        for (Employee admin : employeeRepository.findByRole("ADMIN")) {
+            if (admin.isActive()) {
+                create(
+                        admin,
+                        normalizedType + "_SUBMITTED",
+                        title,
+                        message,
+                        normalizedType,
+                        referenceId,
+                        null
+                );
+                count++;
+            }
+        }
+        return count;
+    }
+
+    @Transactional
     public void notifyDecision(
             Employee recipient,
             String requestType,

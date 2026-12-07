@@ -56,6 +56,18 @@
             </nav>
         </div>
         <div class="sidebar-bottom">
+            <div class="theme-switcher sidebar-theme-switcher"
+                 role="group" aria-label="Choose dashboard theme">
+                <button type="button" class="theme-btn active"
+                        data-set-theme="minimalist" aria-label="Nordic Minimal"
+                        title="Nordic Minimal">☀️</button>
+                <button type="button" class="theme-btn"
+                        data-set-theme="cyberpunk" aria-label="Cyberpunk Neon"
+                        title="Cyberpunk Neon">⚡</button>
+                <button type="button" class="theme-btn"
+                        data-set-theme="glassmorphism" aria-label="Aurora Glass"
+                        title="Aurora Glass">🌌</button>
+            </div>
             <nav class="nav">
                 <a onclick="logout()">↪ &nbsp; Logout</a>
             </nav>
@@ -69,12 +81,6 @@
                 <h2 id="pageTitle">Dashboard</h2>
             </div>
             <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
-                <div class="theme-switcher" role="group" aria-label="Live Theme Switcher">
-                    <button type="button" class="theme-btn active" data-set-theme="minimalist">☀️ Nordic Minimal</button>
-                    <button type="button" class="theme-btn" data-set-theme="cyberpunk">⚡ Cyberpunk Neon</button>
-                    <button type="button" class="theme-btn" data-set-theme="glassmorphism">🌌 Aurora Glass</button>
-                </div>
-
                 <div class="notification-area">
                     <button type="button" id="notificationBell"
                             class="notification-bell"
