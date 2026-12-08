@@ -40,6 +40,29 @@ public class ProfileController {
     }
 
 
+    @PostMapping("/me/file-permission-requests")
+    public ResponseEntity<?> requestFilePermission(
+            Authentication authentication,
+            @RequestBody Map<String, String> request) {
+        return ResponseEntity.ok(employeeFileService.requestUploadPermission(
+                authentication, request.get("fileType"), request.get("documentCategory")));
+    }
+
+    @GetMapping("/me/file-permission-requests")
+    public ResponseEntity<?> getMyFilePermissionRequests(Authentication authentication) {
+        return ResponseEntity.ok(employeeFileService.getMyPermissionRequests(authentication));
+    }
+
+    @GetMapping("/me/document-requirements")
+    public ResponseEntity<?> getDocumentRequirements(Authentication authentication) {
+        return ResponseEntity.ok(employeeFileService.getDocumentRequirements(authentication));
+    }
+
+    @GetMapping("/me/document-checklist")
+    public ResponseEntity<?> getMyDocumentChecklist(Authentication authentication) {
+        return ResponseEntity.ok(employeeFileService.getMyDocumentChecklist(authentication));
+    }
+
     // Employee and Admin: manage their own profile photo.
     @PostMapping(value = "/me/photo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<?> uploadMyPhoto(
@@ -53,6 +76,11 @@ public class ProfileController {
         return fileResponse(employeeFileService.getMyPhoto(authentication), true);
     }
 
+    @GetMapping("/me/photo-submissions")
+    public ResponseEntity<?> getMyPhotoSubmissions(Authentication authentication) {
+        return ResponseEntity.ok(employeeFileService.getMyPhotoSubmissions(authentication));
+    }
+
     @DeleteMapping("/me/photo")
     public ResponseEntity<?> deleteMyPhoto(Authentication authentication) throws IOException {
         employeeFileService.deleteMyPhoto(authentication);
@@ -63,8 +91,10 @@ public class ProfileController {
     @PostMapping(value = "/me/documents", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<?> uploadMyDocument(
             Authentication authentication,
+            @RequestParam("category") String category,
             @RequestParam("file") MultipartFile file) throws IOException {
-        return ResponseEntity.ok(employeeFileService.uploadMyDocument(authentication, file));
+        return ResponseEntity.ok(
+                employeeFileService.uploadMyDocument(authentication, category, file));
     }
 
     @GetMapping("/me/documents")

@@ -85,8 +85,180 @@
 
       .attendance-location-chip{border:0;border-radius:999px;padding:7px 10px;font-family:inherit;font-size:12px;line-height:1.3;font-weight:600;cursor:pointer;white-space:nowrap;display:inline-flex;gap:6px;align-items:center} .attendance-location-chip:hover{filter:brightness(.96);box-shadow:0 0 0 2px rgba(59,130,246,.12)}
       .attendance-detail-overlay{position:fixed;inset:0;background:rgba(12,18,30,.58);backdrop-filter:blur(4px);z-index:11000;display:flex;align-items:center;justify-content:center;padding:16px}.attendance-detail-card{position:relative;width:min(540px,100%);max-height:90vh;overflow:auto;background:var(--card-bg,#fff);color:var(--text-color,#172033);border-radius:22px;padding:25px;box-shadow:0 25px 80px rgba(0,0,0,.35)}.attendance-detail-close{position:absolute;right:14px;top:10px;border:0;background:transparent;color:inherit;font-size:28px;cursor:pointer}.attendance-detail-title{font-size:20px;font-weight:800;margin:4px 30px 4px 0}.attendance-detail-subtitle{opacity:.7;font-size:13px;margin-bottom:18px}.attendance-detail-badge{display:inline-block;border-radius:999px;padding:8px 12px;font-size:13px;font-weight:700;margin-bottom:18px}.attendance-detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.attendance-detail-grid>div{padding:12px;border:1px solid rgba(128,128,128,.22);border-radius:13px;min-width:0}.attendance-detail-grid small{display:block;opacity:.65;font-size:11px;margin-bottom:6px}.attendance-detail-grid strong{display:block;font-size:13px;overflow-wrap:anywhere}.attendance-map-link{display:block;text-align:center;margin-top:16px;padding:12px;border-radius:12px;background:#2563eb;color:#fff;text-decoration:none;font-weight:700}.attendance-location-note{margin-top:14px;font-size:13px;opacity:.75;padding:12px;border-radius:12px;background:rgba(128,128,128,.1)}@media(max-width:480px){.attendance-detail-grid{grid-template-columns:1fr}}
+
+      /* Employee Profile Photo and Documents — scoped modern UI */
+      #profile .employee-files-card {
+        padding:22px;
+        margin-bottom:20px;
+        border:1px solid var(--border-color);
+        border-radius:20px;
+        background:var(--bg-surface);
+        box-shadow:var(--shadow-sm);
+        overflow:hidden;
+      }
+      #profile .employee-files-card h3 {
+        margin:0 0 16px;
+        color:var(--text-primary);
+        font-size:19px;
+        font-weight:800;
+        letter-spacing:-.3px;
+      }
+      #profile .employee-files-card p {
+        color:var(--text-secondary);
+        line-height:1.6;
+      }
+      #profile .employee-photo-layout {
+        display:flex;
+        align-items:center;
+        gap:24px;
+        flex-wrap:wrap;
+      }
+      #profile .employee-photo-preview {
+        width:116px;
+        height:116px;
+        flex:0 0 116px;
+        display:grid;
+        place-items:center;
+        overflow:hidden;
+        border:3px solid var(--border-color);
+        border-radius:50%;
+        background:var(--bg-surface-hover);
+        color:var(--text-secondary);
+        text-align:center;
+        font-size:12px;
+      }
+      #profile .employee-photo-preview img {
+        width:100%;
+        height:100%;
+        object-fit:cover;
+        border-radius:50%;
+      }
+      #profile .employee-file-controls {
+        flex:1;
+        min-width:min(100%,260px);
+      }
+      #profile .employee-files-card .form-group {
+        margin:14px 0;
+      }
+      #profile .employee-files-card label {
+        display:block;
+        margin-bottom:8px;
+        color:var(--text-primary);
+        font-size:13px;
+        font-weight:700;
+      }
+      #profile .employee-files-card input[type="file"],
+      #profile .employee-files-card select {
+        width:100%;
+        min-height:46px;
+        padding:10px 12px;
+        border:1px solid var(--border-color);
+        border-radius:12px;
+        background:var(--bg-surface);
+        color:var(--text-primary);
+        font:inherit;
+        box-sizing:border-box;
+      }
+      #profile .employee-files-card input[type="file"]::file-selector-button {
+        margin-right:12px;
+        padding:8px 12px;
+        border:0;
+        border-radius:8px;
+        background:var(--bg-surface-hover);
+        color:var(--text-primary);
+        font:inherit;
+        font-size:12px;
+        font-weight:700;
+        cursor:pointer;
+      }
+      #profile .employee-files-card .form-actions {
+        display:flex;
+        flex-wrap:wrap;
+        align-items:center;
+        gap:10px;
+        margin-top:16px;
+      }
+      #profile .employee-files-card button {
+        display:inline-flex;
+        align-items:center;
+        justify-content:center;
+        gap:8px;
+        min-height:44px;
+        padding:11px 17px;
+        border:1px solid transparent;
+        border-radius:12px;
+        background:var(--accent-primary);
+        color:#fff;
+        font-family:inherit;
+        font-size:13px;
+        font-weight:750;
+        line-height:1.25;
+        cursor:pointer;
+        box-shadow:0 4px 12px rgba(0,0,0,.10);
+        transition:transform .16s ease,box-shadow .16s ease,filter .16s ease;
+      }
+      #profile .employee-files-card button:hover:not(:disabled) {
+        filter:brightness(1.06);
+        transform:translateY(-1px);
+        box-shadow:0 7px 16px rgba(0,0,0,.14);
+      }
+      #profile .employee-files-card button:active:not(:disabled) {
+        transform:translateY(0);
+      }
+      #profile .employee-files-card button:focus-visible,
+      #profile .employee-files-card input:focus-visible,
+      #profile .employee-files-card select:focus-visible {
+        outline:3px solid color-mix(in srgb,var(--accent-primary) 30%,transparent);
+        outline-offset:2px;
+      }
+      #profile .employee-files-card button:disabled {
+        opacity:.48;
+        cursor:not-allowed;
+        box-shadow:none;
+      }
+      #profile .employee-files-card button.btn-danger {
+        border-color:#ef4444;
+        background:transparent;
+        color:#dc2626;
+        box-shadow:none;
+      }
+      #profile .employee-files-card .notice {
+        margin:12px 0 0;
+        font-size:13px;
+      }
+      #profile .employee-files-card .employee-documents-list {
+        display:grid;
+        gap:10px;
+        margin-top:18px;
+      }
+      @media(max-width:600px) {
+        #profile .employee-files-card {padding:17px;border-radius:16px}
+        #profile .employee-photo-layout {align-items:flex-start;gap:16px}
+        #profile .employee-photo-preview {width:88px;height:88px;flex-basis:88px}
+        #profile .employee-file-controls {min-width:0;width:100%}
+        #profile .employee-files-card .form-actions {flex-direction:column;align-items:stretch}
+        #profile .employee-files-card .form-actions button,
+        #profile .employee-files-card > button {width:100%}
+      }
+
     </style>
 
+<style>
+
+        #fileWorkflow .workflow-list{display:grid;gap:12px;margin-top:14px}
+        #fileWorkflow .workflow-item{border:1px solid var(--border-color,rgba(128,128,128,.25));border-radius:14px;padding:16px;display:grid;gap:10px}
+        #fileWorkflow .workflow-meta{font-size:13px;opacity:.8;line-height:1.7;overflow-wrap:anywhere}
+        #fileWorkflow .workflow-actions{display:flex;gap:9px;flex-wrap:wrap}
+        #fileWorkflow .workflow-actions button,#fileWorkflow .workflow-download{border:0;border-radius:10px;padding:10px 14px;cursor:pointer;font-weight:650;text-decoration:none;display:inline-block}
+        #fileWorkflow .workflow-approve{background:#15803d;color:white}
+        #fileWorkflow .workflow-reject{background:#b91c1c;color:white}
+        #fileWorkflow .workflow-download{background:rgba(100,116,139,.16);color:inherit}
+        #fileWorkflow .workflow-remarks{box-sizing:border-box;width:100%;min-height:62px;padding:10px;border:1px solid var(--border-color,rgba(128,128,128,.3));border-radius:10px;background:var(--input-bg,transparent);color:inherit}
+        #fileWorkflow .workflow-empty{padding:16px;border:1px dashed var(--border-color,rgba(128,128,128,.3));border-radius:12px;opacity:.75}
+        #fileWorkflow .workflow-setting{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;padding:13px 0;border-bottom:1px solid var(--border-color,rgba(128,128,128,.2))}
+        @media(max-width:600px){#fileWorkflow .workflow-item{padding:12px}#fileWorkflow .workflow-actions button{flex:1}}
+
+</style>
 </head>
 <body>
 
@@ -104,6 +276,7 @@
                 <a onclick="showSection('profile',this)">♙ &nbsp; My Profile</a>
                 <a id="myTasksMenu" onclick="showSection('myTasks',this);loadMyTasks()">✓ &nbsp; My Tasks</a>
                 <a id="taskManagementMenu" onclick="showSection('taskManagement',this);loadTaskManagement()">▤ &nbsp; Task Management</a>
+                <a id="fileWorkflowMenu" onclick="showSection('fileWorkflow',this);loadFileWorkflow()">▣ &nbsp; File Workflow</a>
             </nav>
         </div>
         <div class="sidebar-bottom">
@@ -284,17 +457,29 @@ leave requests, expense claims, and workforce records efficiently.<br><br>
                             <div id="myProfilePhotoPlaceholder">No photo uploaded</div>
                         </div>
                         <div class="employee-file-controls">
+                            <div id="myPhotoPermissionStatus" class="employee-file-status" aria-live="polite">
+                                Checking photo upload permission...
+                            </div>
+                            <div class="form-actions">
+                                <button type="button" class="btn" onclick="requestPhotoPermission()">
+                                    Request Photo Upload Permission
+                                </button>
+                                <button type="button" class="btn btn-danger" id="deleteMyPhotoButton"
+                                        onclick="deleteMyPhoto()" disabled>Delete Photo</button>
+                            </div>
                             <form id="myPhotoForm" onsubmit="uploadMyPhoto(event)">
                                 <div class="form-group">
-                                    <label for="myPhotoFile">Choose photo (JPG or PNG, maximum 1 MB)</label>
-                                    <input type="file" id="myPhotoFile" accept=".jpg,.jpeg,.png,image/jpeg,image/png" required>
+                                    <label for="myPhotoFile">Choose photo (JPG, JPEG or PNG, maximum 1 MB)</label>
+                                    <input type="file" id="myPhotoFile"
+                                           accept=".jpg,.jpeg,.png,image/jpeg,image/png" required disabled>
                                 </div>
                                 <div class="form-actions">
-                                    <button type="submit" class="btn">Upload / Replace Photo</button>
-                                    <button type="button" class="btn btn-danger" id="deleteMyPhotoButton"
-                                            onclick="deleteMyPhoto()" disabled>Delete Photo</button>
+                                    <button type="submit" class="btn" id="uploadMyPhotoButton" disabled>
+                                        Submit Photo for Verification
+                                    </button>
                                 </div>
                             </form>
+                            <div id="myPhotoSubmissionHistory" class="employee-file-history"></div>
                             <p class="notice" id="myPhotoMessage" aria-live="polite"></p>
                         </div>
                     </div>
@@ -302,17 +487,35 @@ leave requests, expense claims, and workforce records efficiently.<br><br>
 
                 <div class="dashboard-card employee-files-card">
                     <h3>My Documents</h3>
-                    <p class="employee-file-help">PDF, JPG, JPEG or PNG. Maximum file size: 500 KB.</p>
+                    <p class="employee-file-help">PDF, JPG, JPEG or PNG. Maximum file size: 100 KB. Admin permission and verification are required.</p>
+                    <div id="myDocumentChecklist" class="employee-document-checklist">
+                        Loading document checklist...
+                    </div>
+                    <div class="form-group">
+                        <label for="myDocumentCategory">Document category</label>
+                        <select id="myDocumentCategory" required>
+                            <option value="">Loading categories...</option>
+                        </select>
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" class="btn" onclick="requestDocumentPermission()">
+                            Request Upload Permission
+                        </button>
+                    </div>
                     <form id="myDocumentForm" onsubmit="uploadMyDocument(event)">
                         <div class="form-group">
-                            <label for="myDocumentFile">Choose document</label>
+                            <label for="myDocumentFile">Choose document (maximum 100 KB)</label>
                             <input type="file" id="myDocumentFile"
-                                   accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required>
+                                   accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                                   required disabled>
                         </div>
                         <div class="form-actions">
-                            <button type="submit" class="btn">Upload Document</button>
+                            <button type="submit" class="btn" id="uploadMyDocumentButton" disabled>
+                                Submit Document for Verification
+                            </button>
                         </div>
                     </form>
+                    <div id="myDocumentPermissionHistory" class="employee-file-history"></div>
                     <p class="notice" id="myDocumentMessage" aria-live="polite"></p>
                     <div id="myDocumentsList" class="employee-documents-list">
                         <p>Loading documents...</p>
@@ -404,12 +607,7 @@ leave requests, expense claims, and workforce records efficiently.<br><br>
                                 <div id="adminEmployeePhotoPlaceholder">No photo uploaded</div>
                             </div>
                             <div class="employee-file-controls">
-                                <form id="adminEmployeePhotoForm" onsubmit="uploadAdminEmployeePhoto(event)">
-                                    <label for="adminEmployeePhotoInput">Upload or replace photo</label>
-                                    <input id="adminEmployeePhotoInput" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" required>
-                                    <small class="employee-file-help">JPG, JPEG or PNG. Maximum 1 MB.</small>
-                                    <button class="btn" type="submit">Upload Photo</button>
-                                </form>
+                                <p class="employee-file-help">Employees submit profile photos after their upload permission is approved. Review pending submissions in the File Workflow section.</p>
                                 <button class="btn btn-light" id="adminDeleteEmployeePhotoBtn" type="button"
                                     onclick="deleteAdminEmployeePhoto()" disabled>Delete Photo</button>
                             </div>
@@ -419,12 +617,7 @@ leave requests, expense claims, and workforce records efficiently.<br><br>
 
                     <div class="employee-files-card">
                         <h4>Employee Documents</h4>
-                        <form id="adminEmployeeDocumentForm" onsubmit="uploadAdminEmployeeDocument(event)">
-                            <label for="adminEmployeeDocumentInput">Upload a document</label>
-                            <input id="adminEmployeeDocumentInput" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required>
-                            <small class="employee-file-help">PDF, JPG, JPEG or PNG. Maximum 500 KB.</small>
-                            <button class="btn" type="submit">Upload Document</button>
-                        </form>
+                        <p class="employee-file-help">Employees upload documents after their category-specific permission is approved. Review pending documents in the File Workflow section.</p>
                         <div id="adminEmployeeDocumentMessage" class="message" aria-live="polite"></div>
                         <div id="adminEmployeeDocumentsList" class="employee-documents-list">
                             <div class="employee-file-empty">Loading documents...</div>
@@ -564,7 +757,7 @@ leave requests, expense claims, and workforce records efficiently.<br><br>
                             <div class="form-group"><label>Amount (₹)</label><input type="number" id="expenseAmount" min="0.01" step="0.01" required placeholder="Enter amount"></div>
                             <div class="form-group"><label>Expense Date</label><input type="date" id="expenseDate" required></div>
                             <div class="form-group full-width"><label>Description</label><textarea id="expenseDescription" maxlength="1000" placeholder="Enter expense details"></textarea></div>
-                            <div class="form-group full-width"><label>Upload Bill / Receipt</label><input type="file" id="expenseFile" accept=".pdf,.jpg,.jpeg,.png"><small style="color:var(--text-muted)">PDF, JPG, JPEG or PNG. Maximum 100 KB.</small></div>
+                            <div class="form-group full-width"><label>Upload Bill / Receipt</label><input type="file" id="expenseFile" accept=".pdf,.jpg,.jpeg,.png"><small style="color:var(--text-muted)">PDF, JPG, JPEG or PNG. Maximum 500 KB.</small></div>
                         </div>
                         <div class="form-actions"><button type="submit" id="expenseSubmitButton">Submit Expense</button><button type="button" id="expenseCancelButton" class="btn btn-light hidden" onclick="resetExpenseForm()">Cancel Edit</button></div>
                     </form>
@@ -681,6 +874,35 @@ leave requests, expense claims, and workforce records efficiently.<br><br>
                 </div>
             </section>
 
+
+            <section id="fileWorkflow" class="page-section hidden">
+                <div class="section-header">
+                    <h2>Employee File Workflow</h2>
+                    <p>Review upload permissions, verify employee files and manage document requirements.</p>
+                </div>
+                <div class="dashboard-card">
+                    <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
+                        <h3>Upload permission requests</h3>
+                        <button type="button" class="btn" onclick="loadFileWorkflow()">Refresh</button>
+                    </div>
+                    <div id="filePermissionQueue" class="workflow-list">Open this page to load requests.</div>
+                </div>
+                <div class="dashboard-card">
+                    <h3>Profile photo verification</h3>
+                    <p>Existing approved photos remain active until a replacement is approved.</p>
+                    <div id="filePhotoQueue" class="workflow-list">Open this page to load submissions.</div>
+                </div>
+                <div class="dashboard-card">
+                    <h3>Employee document verification</h3>
+                    <div id="fileDocumentQueue" class="workflow-list">Open this page to load documents.</div>
+                </div>
+                <div class="dashboard-card">
+                    <h3>Document requirement settings</h3>
+                    <p>Set categories as required or optional, and activate or deactivate them.</p>
+                    <div id="fileRequirementSettings" class="workflow-list">Open this page to load settings.</div>
+                </div>
+                <p id="fileWorkflowMessage" role="status" aria-live="polite"></p>
+            </section>
         </div>
     </main>
 </div>
@@ -2250,9 +2472,9 @@ function exportAdminAttendanceSummaryCSV() {
 
         if (file) {
 
-            if (file.size > 100 * 1024) {
+            if (file.size > 500 * 1024) {
 
-                alert("The attachment must be 100 KB or smaller.");
+                alert("The attachment must be 500 KB or smaller.");
 
                 return;
 
@@ -2800,6 +3022,10 @@ function exportAdminAttendanceSummaryCSV() {
                     const message = document.getElementById("myPhotoMessage");
                     const file = input.files && input.files[0];
 
+                    if (!window.employeeFileWorkflowState?.photoPermission) {
+                        message.textContent = "Please obtain administrator permission before uploading a photo.";
+                        return;
+                    }
                     if (!file) {
                         message.textContent = "Please choose a photo.";
                         return;
@@ -2809,11 +3035,11 @@ function exportAdminAttendanceSummaryCSV() {
                         return;
                     }
                     if (!["jpg", "jpeg", "png"].includes(file.name.split(".").pop().toLowerCase())) {
-                        message.textContent = "Only JPG and PNG photos are accepted.";
+                        message.textContent = "Only JPG, JPEG and PNG photos are accepted.";
                         return;
                     }
 
-                    const button = event.submitter;
+                    const button = document.getElementById("uploadMyPhotoButton");
                     if (button) button.disabled = true;
                     try {
                         const formData = new FormData();
@@ -2821,14 +3047,13 @@ function exportAdminAttendanceSummaryCSV() {
                         const result = await api("/api/profile/me/photo", {
                             method: "POST", body: formData
                         });
-                        message.textContent = result?.message || "Profile photo uploaded.";
+                        message.textContent = result?.message || "Photo submitted. It will become active after administrator verification.";
                         input.value = "";
-                        await loadMyPhoto();
-                        refreshTopbarAvatar();
+                        await loadEmployeeFileWorkflow();
                     } catch (error) {
-                        message.textContent = error.message || "Unable to upload photo.";
+                        message.textContent = error.message || "Unable to submit photo.";
                     } finally {
-                        if (button) button.disabled = false;
+                        if (button) button.disabled = !window.employeeFileWorkflowState?.photoPermission;
                     }
                 }
 
@@ -2854,31 +3079,188 @@ function exportAdminAttendanceSummaryCSV() {
                     return size < 1024 ? size + " bytes" : (size / 1024).toFixed(1) + " KB";
                 }
 
+                window.employeeFileWorkflowState = {
+                    photoPermission: false,
+                    documentPermissions: {}
+                };
+
+                function employeeFileStatusLabel(status) {
+                    const labels = {
+                        PENDING: "Awaiting admin review",
+                        APPROVED: "Permission approved",
+                        CONSUMED: "Permission used",
+                        REJECTED: "Rejected — see admin remarks",
+                        VERIFIED: "Verified",
+                        MISSING: "Missing",
+                        REQUIRED: "Required"
+                    };
+                    return labels[status] || status || "Unknown";
+                }
+
+                async function requestPhotoPermission() {
+                    const message = document.getElementById("myPhotoMessage");
+                    try {
+                        const result = await api("/api/profile/me/file-permission-requests", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ fileType: "PHOTO" })
+                        });
+                        message.textContent = result?.message || "Photo upload permission requested.";
+                        await loadEmployeeFileWorkflow();
+                    } catch (error) {
+                        message.textContent = error.message || "Unable to request photo permission.";
+                    }
+                }
+
+                async function requestDocumentPermission() {
+                    const category = document.getElementById("myDocumentCategory").value;
+                    const message = document.getElementById("myDocumentMessage");
+                    if (!category) {
+                        message.textContent = "Please select a document category first.";
+                        return;
+                    }
+                    try {
+                        const result = await api("/api/profile/me/file-permission-requests", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ fileType: "DOCUMENT", documentCategory: category })
+                        });
+                        message.textContent = result?.message || "Document upload permission requested.";
+                        await loadEmployeeFileWorkflow();
+                    } catch (error) {
+                        message.textContent = error.message || "Unable to request document permission.";
+                    }
+                }
+
+                async function loadEmployeeFileWorkflow() {
+                    const state = window.employeeFileWorkflowState;
+                    try {
+                        const [requirements, requests, checklist, photoSubmissions] = await Promise.all([
+                            api("/api/profile/me/document-requirements"),
+                            api("/api/profile/me/file-permission-requests"),
+                            api("/api/profile/me/document-checklist"),
+                            api("/api/profile/me/photo-submissions")
+                        ]);
+
+                        const photoRequest = (Array.isArray(requests) ? requests : [])
+                            .find(item => item.fileType === "PHOTO");
+                        state.photoPermission = photoRequest?.status === "APPROVED";
+
+                        const photoStatus = document.getElementById("myPhotoPermissionStatus");
+                        if (photoStatus) {
+                            photoStatus.textContent = photoRequest
+                                ? "Photo permission: " + employeeFileStatusLabel(photoRequest.status)
+                                    + (photoRequest.adminRemarks ? " — " + photoRequest.adminRemarks : "")
+                                : "Photo upload permission has not been requested.";
+                        }
+                        const photoInput = document.getElementById("myPhotoFile");
+                        const photoButton = document.getElementById("uploadMyPhotoButton");
+                        if (photoInput) photoInput.disabled = !state.photoPermission;
+                        if (photoButton) photoButton.disabled = !state.photoPermission;
+
+                        const photoHistory = document.getElementById("myPhotoSubmissionHistory");
+                        if (photoHistory) {
+                            photoHistory.innerHTML = (Array.isArray(photoSubmissions) && photoSubmissions.length)
+                                ? "<strong>Photo submission history</strong>" + photoSubmissions.map(item =>
+                                    `<div class="employee-file-history-row">
+                                        <span>${escapeHtml(item.fileName || "Profile photo")} — ${escapeHtml(employeeFileStatusLabel(item.status))}</span>
+                                        <small>${escapeHtml(item.adminRemarks || "")}</small>
+                                    </div>`).join("")
+                                : "";
+                        }
+
+                        const categorySelect = document.getElementById("myDocumentCategory");
+                        if (categorySelect) {
+                            const previous = categorySelect.value;
+                            categorySelect.innerHTML = '<option value="">Select document category</option>' +
+                                (Array.isArray(requirements) ? requirements : []).map(item =>
+                                    `<option value="${escapeHtml(item.category)}">${escapeHtml(item.label)}${item.required ? " (Required)" : " (Optional)"}</option>`
+                                ).join("");
+                            if ([...categorySelect.options].some(option => option.value === previous)) {
+                                categorySelect.value = previous;
+                            }
+                        }
+
+                        state.documentPermissions = {};
+                        (Array.isArray(requests) ? requests : [])
+                            .filter(item => item.fileType === "DOCUMENT")
+                            .forEach(item => {
+                                if (!state.documentPermissions[item.documentCategory]) {
+                                    state.documentPermissions[item.documentCategory] = item.status === "APPROVED";
+                                }
+                            });
+
+                        const selectedCategory = categorySelect?.value || "";
+                        const documentAllowed = !!state.documentPermissions[selectedCategory];
+                        const documentInput = document.getElementById("myDocumentFile");
+                        const documentButton = document.getElementById("uploadMyDocumentButton");
+                        if (documentInput) documentInput.disabled = !documentAllowed;
+                        if (documentButton) documentButton.disabled = !documentAllowed;
+
+                        const checklistElement = document.getElementById("myDocumentChecklist");
+                        if (checklistElement) {
+                            const categories = Array.isArray(checklist?.categories) ? checklist.categories : [];
+                            checklistElement.innerHTML = categories.map(item =>
+                                `<div class="employee-document-checklist-row">
+                                    <div><strong>${escapeHtml(item.label)}</strong>
+                                        <small>${item.required ? "Required" : "Optional"}</small></div>
+                                    <span class="employee-file-status-tag status-${String(item.status || "").toLowerCase()}">
+                                        ${escapeHtml(employeeFileStatusLabel(item.status))}
+                                    </span>
+                                    ${item.document?.reviewRemarks
+                                        ? `<small>${escapeHtml(item.document.reviewRemarks)}</small>` : ""}
+                                </div>`
+                            ).join("") || "<p>No document categories are currently available.</p>";
+
+                            if (checklist?.legacyUncategorizedVerifiedCount) {
+                                checklistElement.innerHTML += `<p class="employee-file-help">${Number(checklist.legacyUncategorizedVerifiedCount)} existing uncategorized document(s) are preserved and treated as verified.</p>`;
+                            }
+                        }
+
+                        const permissionHistory = document.getElementById("myDocumentPermissionHistory");
+                        if (permissionHistory) {
+                            const documentRequests = (Array.isArray(requests) ? requests : [])
+                                .filter(item => item.fileType === "DOCUMENT");
+                            permissionHistory.innerHTML = documentRequests.length
+                                ? "<strong>Upload permission history</strong>" + documentRequests.map(item =>
+                                    `<div class="employee-file-history-row">
+                                        <span>${escapeHtml(item.documentCategory || "Document")} — ${escapeHtml(employeeFileStatusLabel(item.status))}</span>
+                                        <small>${escapeHtml(item.adminRemarks || "")}</small>
+                                    </div>`).join("")
+                                : "";
+                        }
+                    } catch (error) {
+                        console.warn("Unable to load employee file workflow.", error);
+                    }
+                }
+
                 async function loadMyDocuments() {
                     const container = document.getElementById("myDocumentsList");
                     try {
                         const documents = await api("/api/profile/me/documents");
                         if (!Array.isArray(documents) || documents.length === 0) {
                             container.innerHTML = '<p class="employee-file-empty">No documents uploaded yet.</p>';
-                            return;
+                        } else {
+                            container.innerHTML = documents.map(doc => {
+                                const id = Number(doc.id);
+                                const date = doc.uploadedAt ? new Date(doc.uploadedAt).toLocaleDateString() : "";
+                                return `
+                                    <div class="employee-document-row">
+                                        <div class="employee-document-info">
+                                            <strong>${escapeHtml(doc.documentCategoryLabel || doc.documentCategory || "Uncategorized")} — ${escapeHtml(doc.fileName || "Document")}</strong>
+                                            <small>${formatEmployeeFileSize(doc.fileSize)} · ${escapeHtml(date)} · ${escapeHtml(employeeFileStatusLabel(doc.verificationStatus))}</small>
+                                            ${doc.reviewRemarks ? `<small>${escapeHtml(doc.reviewRemarks)}</small>` : ""}
+                                        </div>
+                                        <div class="employee-document-actions">
+                                            <a class="btn btn-light" href="/api/profile/me/documents/${id}"
+                                               target="_blank" rel="noopener">Download</a>
+                                            <button type="button" class="btn btn-danger"
+                                                onclick="deleteMyDocument(${id})">Delete</button>
+                                        </div>
+                                    </div>`;
+                            }).join("");
                         }
-                        container.innerHTML = documents.map(doc => {
-                            const id = Number(doc.id);
-                            const date = doc.uploadedAt ? new Date(doc.uploadedAt).toLocaleDateString() : "";
-                            return `
-                                <div class="employee-document-row">
-                                    <div class="employee-document-info">
-                                        <strong>${escapeHtml(doc.fileName || "Document")}</strong>
-                                        <small>${formatEmployeeFileSize(doc.fileSize)} · ${escapeHtml(date)}</small>
-                                    </div>
-                                    <div class="employee-document-actions">
-                                        <a class="btn btn-light" href="/api/profile/me/documents/${id}"
-                                           target="_blank" rel="noopener">Download</a>
-                                        <button type="button" class="btn btn-danger"
-                                            onclick="deleteMyDocument(${id})">Delete</button>
-                                    </div>
-                                </div>`;
-                        }).join("");
+                        await loadEmployeeFileWorkflow();
                     } catch (error) {
                         container.textContent = error.message || "Unable to load documents.";
                     }
@@ -2887,39 +3269,55 @@ function exportAdminAttendanceSummaryCSV() {
                 async function uploadMyDocument(event) {
                     event.preventDefault();
                     const input = document.getElementById("myDocumentFile");
+                    const category = document.getElementById("myDocumentCategory").value;
                     const message = document.getElementById("myDocumentMessage");
                     const file = input.files && input.files[0];
 
+                    if (!category || !window.employeeFileWorkflowState?.documentPermissions?.[category]) {
+                        message.textContent = "Please request and receive administrator permission for this category first.";
+                        return;
+                    }
                     if (!file) {
                         message.textContent = "Please choose a document.";
                         return;
                     }
-                    if (file.size > 500 * 1024) {
-                        message.textContent = "Document must be 500 KB or smaller.";
+                    if (file.size > 100 * 1024) {
+                        message.textContent = "Document must be 100 KB or smaller.";
                         return;
                     }
                     if (!["pdf", "jpg", "jpeg", "png"].includes(file.name.split(".").pop().toLowerCase())) {
-                        message.textContent = "Only PDF, JPG and PNG documents are accepted.";
+                        message.textContent = "Only PDF, JPG, JPEG and PNG documents are accepted.";
                         return;
                     }
 
-                    const button = event.submitter;
+                    const button = document.getElementById("uploadMyDocumentButton");
                     if (button) button.disabled = true;
                     try {
                         const formData = new FormData();
                         formData.append("file", file);
-                        const result = await api("/api/profile/me/documents", {
+                        const result = await api("/api/profile/me/documents?category=" + encodeURIComponent(category), {
                             method: "POST", body: formData
                         });
-                        message.textContent = result?.message || "Document uploaded successfully.";
+                        message.textContent = result?.message || "Document submitted for administrator verification.";
                         input.value = "";
                         await loadMyDocuments();
                     } catch (error) {
-                        message.textContent = error.message || "Unable to upload document.";
+                        message.textContent = error.message || "Unable to submit document.";
                     } finally {
-                        if (button) button.disabled = false;
+                        if (button) button.disabled = !window.employeeFileWorkflowState?.documentPermissions?.[category];
                     }
                 }
+
+
+                document.addEventListener("change", event => {
+                    if (event.target?.id !== "myDocumentCategory") return;
+                    const category = event.target.value;
+                    const allowed = !!window.employeeFileWorkflowState?.documentPermissions?.[category];
+                    const input = document.getElementById("myDocumentFile");
+                    const button = document.getElementById("uploadMyDocumentButton");
+                    if (input) input.disabled = !allowed;
+                    if (button) button.disabled = !allowed;
+                });
 
                 async function deleteMyDocument(documentId) {
                     if (!Number.isSafeInteger(documentId) || documentId <= 0) return;
@@ -4009,6 +4407,7 @@ function exportAdminAttendanceSummaryCSV() {
 
 					document.getElementById("employeeMenu").classList.add("hidden");
                     document.getElementById("taskManagementMenu")?.classList.add("hidden");
+                    document.getElementById("fileWorkflowMenu")?.classList.add("hidden");
 
 
 
@@ -4233,7 +4632,7 @@ function exportAdminAttendanceSummaryCSV() {
 
 
 
-			if ((sectionId === "employees" || sectionId === "taskManagement") && currentUser?.role !== "ADMIN") {
+			if ((sectionId === "employees" || sectionId === "taskManagement" || sectionId === "fileWorkflow") && currentUser?.role !== "ADMIN") {
 
 
 
@@ -4389,7 +4788,8 @@ function exportAdminAttendanceSummaryCSV() {
 
 
 
-				taskManagement: "Task Management"
+				taskManagement: "Task Management",
+                                fileWorkflow: "Employee File Workflow"
 			};
 
 
@@ -4517,9 +4917,7 @@ function exportAdminAttendanceSummaryCSV() {
 
             title.textContent = `${employeeName} — ID ${id}`;
             panel.classList.remove("hidden");
-            document.getElementById("adminEmployeePhotoForm").reset();
-            document.getElementById("adminEmployeeDocumentForm").reset();
-            document.getElementById("adminEmployeePhotoMessage").textContent = "";
+             document.getElementById("adminEmployeePhotoMessage").textContent = "";
             document.getElementById("adminEmployeeDocumentMessage").textContent = "";
             document.getElementById("adminEmployeeDocumentsList").innerHTML =
                 '<div class="employee-file-empty">Loading documents...</div>';
@@ -4556,34 +4954,6 @@ function exportAdminAttendanceSummaryCSV() {
                 deleteButton.disabled = true;
             };
             image.src = `/api/admin/employees/${employeeId}/photo?v=${Date.now()}`;
-        }
-
-        async function uploadAdminEmployeePhoto(event) {
-            event.preventDefault();
-            const input = document.getElementById("adminEmployeePhotoInput");
-            const file = input.files?.[0];
-            const message = document.getElementById("adminEmployeePhotoMessage");
-            if (!file) return;
-
-            const allowed = /\.(jpe?g|png)$/i.test(file.name);
-            if (!allowed || file.size > 1024 * 1024) {
-                message.textContent = "Choose a JPG, JPEG or PNG photo up to 1 MB.";
-                return;
-            }
-
-            try {
-                const formData = new FormData();
-                formData.append("file", file);
-                const result = await api(adminEmployeeFilesUrl("/photo"), {
-                    method: "POST",
-                    body: formData
-                });
-                message.textContent = result?.message || "Profile photo uploaded successfully.";
-                input.value = "";
-                await loadAdminEmployeePhoto();
-            } catch (error) {
-                message.textContent = error?.message || "Unable to upload profile photo.";
-            }
         }
 
         async function deleteAdminEmployeePhoto() {
@@ -4636,34 +5006,6 @@ function exportAdminAttendanceSummaryCSV() {
             } catch (error) {
                 if (Number(window.currentAdminFileEmployeeId) !== employeeId) return;
                 list.innerHTML = `<div class="employee-file-empty">${escapeHtml(error?.message || "Unable to load documents.")}</div>`;
-            }
-        }
-
-        async function uploadAdminEmployeeDocument(event) {
-            event.preventDefault();
-            const input = document.getElementById("adminEmployeeDocumentInput");
-            const file = input.files?.[0];
-            const message = document.getElementById("adminEmployeeDocumentMessage");
-            if (!file) return;
-
-            const allowed = /\.(pdf|jpe?g|png)$/i.test(file.name);
-            if (!allowed || file.size > 500 * 1024) {
-                message.textContent = "Choose a PDF, JPG, JPEG or PNG document up to 500 KB.";
-                return;
-            }
-
-            try {
-                const formData = new FormData();
-                formData.append("file", file);
-                const result = await api(adminEmployeeFilesUrl("/documents"), {
-                    method: "POST",
-                    body: formData
-                });
-                message.textContent = result?.message || "Document uploaded successfully.";
-                input.value = "";
-                await loadAdminEmployeeDocuments();
-            } catch (error) {
-                message.textContent = error?.message || "Unable to upload document.";
             }
         }
 
@@ -5958,6 +6300,152 @@ function exportAdminAttendanceSummaryCSV() {
                 await loadTaskManagement();
             } catch (error) {
                 window.showToast(error.message || "Unable to cancel task.", "error");
+            }
+        }
+
+
+
+        function fileWorkflowEscape(value) {
+            return String(value ?? "").replace(/[&<>"']/g, c =>
+                ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+        }
+
+        function fileWorkflowCard(title, details, actions) {
+            return `<div class="workflow-item"><strong>${fileWorkflowEscape(title)}</strong>
+                <div class="workflow-meta">${details}</div>${actions || ""}</div>`;
+        }
+
+        function fileWorkflowEmpty(message) {
+            return `<div class="workflow-empty">${fileWorkflowEscape(message)}</div>`;
+        }
+
+        async function loadFileWorkflow() {
+            if (currentUser?.role !== "ADMIN") return;
+            const ids = ["filePermissionQueue","filePhotoQueue","fileDocumentQueue","fileRequirementSettings"];
+            ids.forEach(id => document.getElementById(id).textContent = "Loading...");
+            try {
+                const [permissions, photos, documents, requirements] = await Promise.all([
+                    api("/api/admin/file-workflow/permission-requests"),
+                    api("/api/admin/file-workflow/photo-submissions"),
+                    api("/api/admin/file-workflow/documents"),
+                    api("/api/admin/file-workflow/document-requirements")
+                ]);
+                renderFilePermissionQueue(permissions || []);
+                renderFilePhotoQueue(photos || []);
+                renderFileDocumentQueue(documents || []);
+                renderFileRequirementSettings(requirements || []);
+                document.getElementById("fileWorkflowMessage").textContent = "";
+            } catch (error) {
+                ids.forEach(id => document.getElementById(id).innerHTML = fileWorkflowEmpty("Unable to load. Please refresh."));
+                document.getElementById("fileWorkflowMessage").textContent = error.message || "Unable to load workflow.";
+            }
+        }
+
+        function renderFilePermissionQueue(items) {
+            const root = document.getElementById("filePermissionQueue");
+            if (!items.length) { root.innerHTML = fileWorkflowEmpty("No pending permission requests."); return; }
+            root.innerHTML = items.map(item => {
+                const id = Number(item.id);
+                const details = `Employee: ${fileWorkflowEscape(item.employeeName)} (${fileWorkflowEscape(item.employeeId)})<br>
+                    Type: ${fileWorkflowEscape(item.fileType)}<br>Category: ${fileWorkflowEscape(item.documentCategory || "—")}<br>
+                    Requested: ${fileWorkflowEscape(item.requestedAt || "—")}`;
+                return fileWorkflowCard("Upload permission request", details,
+                    `<textarea class="workflow-remarks" id="permissionRemarks${id}" placeholder="Rejection reason or remarks"></textarea>
+                    <div class="workflow-actions">
+                    <button class="workflow-approve" onclick="reviewFilePermission(${id},'APPROVED')">Approve permission</button>
+                    <button class="workflow-reject" onclick="reviewFilePermission(${id},'REJECTED')">Reject request</button></div>`);
+            }).join("");
+        }
+
+        function renderFilePhotoQueue(items) {
+            const root = document.getElementById("filePhotoQueue");
+            if (!items.length) { root.innerHTML = fileWorkflowEmpty("No profile photos awaiting verification."); return; }
+            root.innerHTML = items.map(item => {
+                const id = Number(item.id);
+                return fileWorkflowCard(`${fileWorkflowEscape(item.employeeName)} · Profile photo`,
+                    `Employee ID: ${fileWorkflowEscape(item.employeeId)}<br>File: ${fileWorkflowEscape(item.fileName)}<br>
+                    Size: ${fileWorkflowEscape(item.fileSize)} bytes<br>
+                    <a class="workflow-download" href="/api/admin/file-workflow/photo-submissions/${id}/file" target="_blank" rel="noopener">View submitted photo</a>`,
+                    `<textarea class="workflow-remarks" id="photoRemarks${id}" placeholder="Rejection reason or remarks"></textarea>
+                    <div class="workflow-actions">
+                    <button class="workflow-approve" onclick="reviewFilePhoto(${id},'APPROVED')">Approve photo</button>
+                    <button class="workflow-reject" onclick="reviewFilePhoto(${id},'REJECTED')">Reject photo</button></div>`);
+            }).join("");
+        }
+
+        function renderFileDocumentQueue(items) {
+            const root = document.getElementById("fileDocumentQueue");
+            if (!items.length) { root.innerHTML = fileWorkflowEmpty("No documents awaiting verification."); return; }
+            root.innerHTML = items.map(item => {
+                const id = Number(item.id);
+                return fileWorkflowCard(`${fileWorkflowEscape(item.employeeName)} · ${fileWorkflowEscape(item.documentCategoryLabel || item.documentCategory || "Document")}`,
+                    `Employee ID: ${fileWorkflowEscape(item.employeeId)}<br>File: ${fileWorkflowEscape(item.fileName)}<br>
+                    Size: ${fileWorkflowEscape(item.fileSize)} bytes<br>Uploaded: ${fileWorkflowEscape(item.uploadedAt || "—")}<br>
+                    <a class="workflow-download" href="/api/admin/file-workflow/documents/${id}/file">Download document</a>`,
+                    `<textarea class="workflow-remarks" id="documentRemarks${id}" placeholder="Rejection reason or remarks"></textarea>
+                    <div class="workflow-actions">
+                    <button class="workflow-approve" onclick="reviewFileDocument(${id},'APPROVED')">Verify document</button>
+                    <button class="workflow-reject" onclick="reviewFileDocument(${id},'REJECTED')">Reject / request replacement</button></div>`);
+            }).join("");
+        }
+
+        function renderFileRequirementSettings(items) {
+            const root = document.getElementById("fileRequirementSettings");
+            if (!items.length) { root.innerHTML = fileWorkflowEmpty("No document categories configured."); return; }
+            root.innerHTML = items.map(item => `
+                <div class="workflow-setting">
+                    <div><strong>${fileWorkflowEscape(item.label || item.category)}</strong>
+                    <div class="workflow-meta">${fileWorkflowEscape(item.category)}</div></div>
+                    <div style="display:flex;gap:16px;flex-wrap:wrap">
+                        <label><input type="checkbox" ${item.required ? "checked" : ""}
+                            onchange="updateFileRequirement('${fileWorkflowEscape(item.category)}',{required:this.checked})"> Required</label>
+                        <label><input type="checkbox" ${item.active ? "checked" : ""}
+                            onchange="updateFileRequirement('${fileWorkflowEscape(item.category)}',{active:this.checked})"> Active</label>
+                    </div>
+                </div>`).join("");
+        }
+
+        async function submitFileWorkflowReview(url, decision, remarks, successMessage) {
+            if (decision === "REJECTED" && !remarks.trim()) {
+                window.showToast("Please enter a reason before rejecting.", "warning");
+                return;
+            }
+            try {
+                await api(url, {method:"PUT",headers:{"Content-Type":"application/json"},
+                    body:JSON.stringify({decision,remarks:remarks.trim()})});
+                window.showToast(successMessage, "success");
+                await loadFileWorkflow();
+            } catch (error) {
+                window.showToast(error.message || "Review failed.", "error");
+            }
+        }
+
+        function reviewFilePermission(id, decision) {
+            return submitFileWorkflowReview(`/api/admin/file-workflow/permission-requests/${id}/review`,
+                decision, document.getElementById(`permissionRemarks${id}`)?.value || "", "Permission request reviewed.");
+        }
+
+        function reviewFilePhoto(id, decision) {
+            return submitFileWorkflowReview(`/api/admin/file-workflow/photo-submissions/${id}/review`,
+                decision, document.getElementById(`photoRemarks${id}`)?.value || "", "Profile photo review saved.");
+        }
+
+        function reviewFileDocument(id, decision) {
+            return submitFileWorkflowReview(`/api/admin/file-workflow/documents/${id}/review`,
+                decision, document.getElementById(`documentRemarks${id}`)?.value || "", "Document review saved.");
+        }
+
+        async function updateFileRequirement(category, changes) {
+            try {
+                await api(`/api/admin/file-workflow/document-requirements/${encodeURIComponent(category)}`, {
+                    method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(changes)
+                });
+                window.showToast("Document requirement updated.", "success");
+                const items = await api("/api/admin/file-workflow/document-requirements");
+                renderFileRequirementSettings(items || []);
+            } catch (error) {
+                window.showToast(error.message || "Unable to update requirement.", "error");
+                await loadFileWorkflow();
             }
         }
 
