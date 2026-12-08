@@ -1,10 +1,13 @@
-const CACHE_NAME = "company-attendance-static-v2";
+const CACHE_NAME = "company-attendance-static-v3";
 const STATIC_ASSETS = [
   "/offline.html",
   "/css/themes.css",
   "/js/theme-switcher.js",
   "/js/pwa.js",
-  "/icons/app-icon.svg",
+  "/indian-foundation-logo.png",
+  "/favicon.ico",
+  "/icons/favicon-32.png",
+  "/icons/app-icon-180.png",
   "/icons/app-icon-192.png",
   "/icons/app-icon-512.png"
 ];
