@@ -4972,6 +4972,42 @@ function exportAdminAttendanceSummaryCSV() {
 
 
 
+        // Close the mobile sidebar on outside interaction.
+        // Capture-phase listeners support touch, pointer and click input
+        // in mobile browsers and installed PWA/WebView applications.
+        (function enableMobileSidebarOutsideClose() {
+            const sidebar = document.getElementById("sidebar");
+            const menuButton = document.querySelector(".menu-btn");
+
+            if (!sidebar || !menuButton) return;
+
+            function closeSidebarOnOutsideInteraction(event) {
+                if (document.documentElement.clientWidth > 900) return;
+                if (!sidebar.classList.contains("open")) return;
+
+                const target = event.target;
+                if (!target || !(target instanceof Node)) return;
+
+                if (sidebar.contains(target) || menuButton.contains(target)) {
+                    return;
+                }
+
+                sidebar.classList.remove("open");
+            }
+
+            document.addEventListener(
+                "pointerdown",
+                closeSidebarOnOutsideInteraction,
+                true
+            );
+
+            document.addEventListener(
+                "click",
+                closeSidebarOnOutsideInteraction,
+                true
+            );
+        })();
+
         async function resetEmployeePassword(id, encodedName) {
             const employeeName = decodeURIComponent(encodedName || 'employee');
             const employeeDbId = Number(id);
