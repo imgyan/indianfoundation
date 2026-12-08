@@ -1566,8 +1566,11 @@ async function captureAttendanceSelfie(action) {
 
                     context.drawImage(video, 0, 0, canvas.width, canvas.height);
                     const compressed = canvas.toDataURL("image/jpeg", quality);
+                    const base64 = compressed.substring(compressed.indexOf(",") + 1);
+                    const padding = base64.endsWith("==") ? 2 : base64.endsWith("=") ? 1 : 0;
+                    const compressedBytes = Math.floor(base64.length * 3 / 4) - padding;
 
-                    if (compressed.length <= 130000) {
+                    if (compressedBytes <= 28000) {
                         selfie = compressed;
                         break;
                     }
