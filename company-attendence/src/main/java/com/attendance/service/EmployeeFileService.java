@@ -998,8 +998,11 @@ public class EmployeeFileService {
         item.put("fileSize", document.getFileSize());
         item.put("uploadedAt", document.getUploadedAt());
         item.put("documentCategory", document.getDocumentCategory());
+        String category = document.getDocumentCategory();
         item.put("documentCategoryLabel",
-                DOCUMENT_CATEGORIES.get(document.getDocumentCategory()));
+                category == null
+                        ? "Uncategorized"
+                        : DOCUMENT_CATEGORIES.getOrDefault(category, "Uncategorized"));
         item.put("verificationStatus", document.getEffectiveVerificationStatus());
         item.put("reviewRemarks", document.getReviewRemarks());
         item.put("reviewedBy", document.getReviewedByName());

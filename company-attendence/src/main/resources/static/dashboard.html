@@ -3135,12 +3135,24 @@ function exportAdminAttendanceSummaryCSV() {
                 async function loadEmployeeFileWorkflow() {
                     const state = window.employeeFileWorkflowState;
                     try {
-                        const [requirements, requests, checklist, photoSubmissions] = await Promise.all([
+                        const results = await Promise.allSettled([
                             api("/api/profile/me/document-requirements"),
                             api("/api/profile/me/file-permission-requests"),
                             api("/api/profile/me/document-checklist"),
                             api("/api/profile/me/photo-submissions")
                         ]);
+
+                        const [requirementsResult, requestsResult, checklistResult, photoResult] = results;
+                        const requirements = requirementsResult.status === "fulfilled" ? requirementsResult.value : [];
+                        const requests = requestsResult.status === "fulfilled" ? requestsResult.value : [];
+                        const checklist = checklistResult.status === "fulfilled" ? checklistResult.value : {};
+                        const photoSubmissions = photoResult.status === "fulfilled" ? photoResult.value : [];
+
+                        results.forEach((result, index) => {
+                            if (result.status === "rejected") {
+                                console.warn("Employee file workflow request failed:", index, result.reason);
+                            }
+                        });
 
                         const photoRequest = (Array.isArray(requests) ? requests : [])
                             .find(item => item.fileType === "PHOTO");
@@ -3236,6 +3248,11 @@ function exportAdminAttendanceSummaryCSV() {
 
                 async function loadMyDocuments() {
                     const container = document.getElementById("myDocumentsList");
+
+                    // Load permissions independently so document-list errors do not
+                    // keep an already-approved photo upload control disabled.
+                    await loadEmployeeFileWorkflow();
+
                     try {
                         const documents = await api("/api/profile/me/documents");
                         if (!Array.isArray(documents) || documents.length === 0) {
@@ -3260,7 +3277,6 @@ function exportAdminAttendanceSummaryCSV() {
                                     </div>`;
                             }).join("");
                         }
-                        await loadEmployeeFileWorkflow();
                     } catch (error) {
                         container.textContent = error.message || "Unable to load documents.";
                     }
