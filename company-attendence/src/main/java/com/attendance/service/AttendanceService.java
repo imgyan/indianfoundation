@@ -33,6 +33,8 @@ import com.attendance.repository.EmployeeRepository;
 @Service
 public class AttendanceService {
 
+    private static final int MAX_ATTENDANCE_SELFIE_BYTES = 30_000;
+
     private static final ZoneId INDIA =
             ZoneId.of("Asia/Kolkata");
 
@@ -195,18 +197,27 @@ public class AttendanceService {
     private String storeCheckInSelfie(String dataUrl) {
         try {
             final String prefix = "data:image/jpeg;base64,";
-            if (!dataUrl.startsWith(prefix) || dataUrl.length() > 150_000) {
+            final int maxEncodedLength =
+                    4 * ((MAX_ATTENDANCE_SELFIE_BYTES + 2) / 3);
+
+            if (dataUrl == null || !dataUrl.startsWith(prefix)) {
                 throw new ResponseStatusException(
                         HttpStatus.BAD_REQUEST, "Invalid selfie image. Please capture a JPEG image again.");
             }
 
+            if (dataUrl.length() > prefix.length() + maxEncodedLength) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST, "Selfie must be no larger than 30 KB.");
+            }
+
             byte[] imageBytes = Base64.getDecoder().decode(dataUrl.substring(prefix.length()));
-            if (imageBytes.length == 0 || imageBytes.length > 100_000
+            if (imageBytes.length == 0
+                    || imageBytes.length > MAX_ATTENDANCE_SELFIE_BYTES
                     || imageBytes.length < 4
                     || (imageBytes[0] & 0xff) != 0xff
                     || (imageBytes[1] & 0xff) != 0xd8) {
                 throw new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST, "Selfie must be a valid JPEG image smaller than 100 KB.");
+                        HttpStatus.BAD_REQUEST, "Selfie must be a valid JPEG image no larger than 30 KB.");
             }
 
             try (javax.imageio.stream.ImageInputStream imageInput =

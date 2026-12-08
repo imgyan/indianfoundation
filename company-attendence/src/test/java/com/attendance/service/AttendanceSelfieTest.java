@@ -125,6 +125,42 @@ class AttendanceSelfieTest {
     }
 
     @Test
+    void selfieLargerThan30KbShouldBeRejected() throws Exception {
+        BufferedImage image = new BufferedImage(
+                400, 400, BufferedImage.TYPE_INT_RGB);
+
+        java.util.Random random = new java.util.Random(12345);
+        for (int y = 0; y < image.getHeight(); y++) {
+            for (int x = 0; x < image.getWidth(); x++) {
+                image.setRGB(x, y, random.nextInt(0x1000000));
+            }
+        }
+
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        assertTrue(ImageIO.write(image, "jpg", output));
+
+        byte[] jpegBytes = output.toByteArray();
+        assertTrue(jpegBytes.length > 30_000,
+                "Test image must exceed the 30 KB selfie limit");
+
+        String selfieData = "data:image/jpeg;base64,"
+                + Base64.getEncoder().encodeToString(jpegBytes);
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> ReflectionTestUtils.invokeMethod(
+                        service, "storeCheckInSelfie", selfieData));
+
+        assertEquals(400, exception.getStatusCode().value());
+        assertTrue(exception.getReason().contains("30 KB"));
+
+        try (var files = Files.list(tempDir)) {
+            assertEquals(0, files.count(),
+                    "Rejected selfie must not be stored");
+        }
+    }
+
+    @Test
     void employeeShouldNotAccessAnotherEmployeesSelfie() {
         AttendanceSession session = new AttendanceSession();
 
