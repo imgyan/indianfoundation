@@ -77,7 +77,29 @@
       .task-create-form .form-group{min-width:0}
       .task-create-form input,.task-create-form select,.task-create-form textarea{border-radius:10px}
       .task-create-form input:focus,.task-create-form select:focus,.task-create-form textarea:focus{outline:2px solid rgba(37,99,235,.18);border-color:var(--accent-primary)}
-      .task-create-form select[multiple]{min-height:140px;padding:10px}
+      .task-employee-picker{border:1px solid var(--border-color);border-radius:14px;padding:12px;background:var(--bg-surface);display:grid;gap:11px}
+      .task-employee-search-wrap{display:flex;align-items:center;gap:9px;padding:0 11px;border:1px solid var(--border-color);border-radius:10px;background:var(--bg-surface-alt);color:var(--text-secondary)}
+      .task-employee-search-wrap>span{font-size:22px;line-height:1}
+      .task-employee-search-wrap input{width:100%;min-width:0;border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;color:var(--text-primary);padding:11px 0}
+      .task-employee-toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+      .task-employee-toolbar>span{font-size:12px;font-weight:700;color:var(--text-secondary)}
+      .task-employee-toolbar>div{display:flex;gap:7px}
+      .task-employee-toolbar button{border:1px solid var(--border-color);border-radius:8px;background:var(--bg-surface-alt);color:var(--text-primary);font:inherit;font-size:11px;font-weight:700;padding:7px 10px;cursor:pointer}
+      .task-employee-toolbar button:hover{border-color:var(--accent-primary);color:var(--accent-primary)}
+      .task-selected-employees{display:flex;gap:7px;flex-wrap:wrap;min-height:34px;padding:2px 0}
+      .task-selected-chip{display:inline-flex;align-items:center;gap:7px;max-width:100%;padding:7px 10px;border:1px solid color-mix(in srgb,var(--accent-primary) 30%,var(--border-color));border-radius:999px;background:color-mix(in srgb,var(--accent-primary) 9%,var(--bg-surface));color:var(--text-primary);font-size:11px;font-weight:700}
+      .task-selected-chip button{border:0;background:transparent;color:var(--text-secondary);font-size:15px;line-height:1;cursor:pointer;padding:0}
+      .task-employee-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:230px;overflow:auto;padding:2px}
+      .task-employee-option{display:flex;align-items:center;gap:10px;min-width:0;text-align:left;padding:10px;border:1px solid var(--border-color);border-radius:10px;background:var(--bg-surface-alt);color:var(--text-primary);cursor:pointer;transition:border-color .15s,background .15s}
+      .task-employee-option:hover{border-color:var(--accent-primary)}
+      .task-employee-option.is-selected{border-color:var(--accent-primary);background:color-mix(in srgb,var(--accent-primary) 10%,var(--bg-surface))}
+      .task-employee-avatar{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;border-radius:10px;background:var(--bg-surface-hover);color:var(--accent-primary);font-size:12px;font-weight:800}
+      .task-employee-option-copy{min-width:0;display:grid;gap:3px}
+      .task-employee-option-copy strong{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .task-employee-option-copy small{font-size:10px;color:var(--text-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .task-employee-check{margin-left:auto;flex:0 0 auto;color:var(--accent-primary);font-weight:900}
+      .task-picker-empty{font-size:12px;color:var(--text-secondary);padding:8px}
+      @media(max-width:600px){.task-employee-results{grid-template-columns:1fr}.task-employee-picker{padding:10px}.task-employee-option{padding:9px}}
       .task-create-form .form-group small{display:block;margin-top:7px;line-height:1.5}
       .task-form-actions{display:flex;justify-content:flex-end;margin-top:20px;padding-top:16px;border-top:1px solid var(--border-color)}
       .task-submit-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:11px 20px;border:0;border-radius:10px;background:var(--accent-primary);color:#fff;font-weight:800;cursor:pointer}
@@ -842,12 +864,35 @@ leave requests, expense claims, and workforce records efficiently.<br><br>
                                     <option value="CRITICAL">Critical</option>
                                 </select>
                             </div>
-                            <div class="form-group">
-                                <label for="newTaskEmployees">Assign employees</label>
-                                <select id="newTaskEmployees" multiple required size="5" style="min-height:120px">
+                            <div class="form-group task-employee-field">
+                                <label for="newTaskEmployeeSearch">Assign employees</label>
+                                <select id="newTaskEmployees" multiple aria-hidden="true" tabindex="-1" style="display:none">
                                     <option value="">Loading employees...</option>
                                 </select>
-                                <small style="color:var(--text-muted)">Use Ctrl (Windows) or Command (Mac) to select multiple employees.</small>
+                                <div class="task-employee-picker">
+                                    <div class="task-employee-search-wrap">
+                                        <span aria-hidden="true">⌕</span>
+                                        <input id="newTaskEmployeeSearch" type="search"
+                                               placeholder="Search by employee name or ID..."
+                                               autocomplete="off"
+                                               oninput="renderTaskEmployeePicker()"
+                                               aria-label="Search employees">
+                                    </div>
+                                    <div class="task-employee-toolbar">
+                                        <span id="taskEmployeeCount" aria-live="polite">0 employees selected</span>
+                                        <div>
+                                            <button type="button" onclick="selectAllTaskEmployees()">Select all</button>
+                                            <button type="button" onclick="clearTaskEmployees()">Clear</button>
+                                        </div>
+                                    </div>
+                                    <div id="taskSelectedEmployees" class="task-selected-employees">
+                                        <span class="task-picker-empty">No employees selected yet</span>
+                                    </div>
+                                    <div id="taskEmployeeResults" class="task-employee-results" aria-label="Available employees">
+                                        <div class="task-picker-empty">Loading employees...</div>
+                                    </div>
+                                </div>
+                                <small>Search and select one or more active employees. Selected employees appear above.</small>
                             </div>
                             <div class="form-group full-width">
                                 <label for="newTaskDescription">Description</label>
@@ -6165,6 +6210,99 @@ function exportAdminAttendanceSummaryCSV() {
             }
         }
 
+        let taskPickerEmployees = [];
+
+        function renderTaskEmployeePicker() {
+            const select = document.getElementById("newTaskEmployees");
+            const results = document.getElementById("taskEmployeeResults");
+            const selectedBox = document.getElementById("taskSelectedEmployees");
+            const count = document.getElementById("taskEmployeeCount");
+            const search = document.getElementById("newTaskEmployeeSearch");
+            if (!select || !results || !selectedBox || !count) return;
+
+            const selectedIds = new Set(
+                Array.from(select.selectedOptions).map(option => option.value)
+            );
+            const selected = taskPickerEmployees.filter(employee =>
+                selectedIds.has(String(employee.id))
+            );
+            const query = String(search?.value || "").trim().toLowerCase();
+
+            count.textContent = `${selected.length} employee${selected.length === 1 ? "" : "s"} selected`;
+
+            selectedBox.innerHTML = selected.length
+                ? selected.map(employee => `
+                    <span class="task-selected-chip">
+                        ${escapeHtml(employee.name)}
+                        <button type="button" aria-label="Remove ${escapeHtml(employee.name)}"
+                                onclick="toggleTaskEmployee(${Number(employee.id)})">×</button>
+                    </span>
+                  `).join("")
+                : '<span class="task-picker-empty">No employees selected yet</span>';
+
+            const filtered = taskPickerEmployees.filter(employee =>
+                `${employee.name || ""} ${employee.employeeId || ""}`.toLowerCase().includes(query)
+            );
+
+            results.innerHTML = filtered.length
+                ? filtered.map(employee => {
+                    const id = Number(employee.id);
+                    const isSelected = selectedIds.has(String(id));
+                    const initials = String(employee.name || "E")
+                        .trim().split(/\s+/).slice(0, 2)
+                        .map(part => part.charAt(0)).join("").toUpperCase();
+                    return `
+                        <button type="button"
+                                class="task-employee-option${isSelected ? " is-selected" : ""}"
+                                aria-pressed="${isSelected}"
+                                onclick="toggleTaskEmployee(${id})">
+                            <span class="task-employee-avatar">${escapeHtml(initials)}</span>
+                            <span class="task-employee-option-copy">
+                                <strong>${escapeHtml(employee.name || "Employee")}</strong>
+                                <small>${escapeHtml(employee.employeeId || "No employee ID")}</small>
+                            </span>
+                            <span class="task-employee-check">${isSelected ? "✓" : "+"}</span>
+                        </button>`;
+                  }).join("")
+                : '<div class="task-picker-empty">No matching employees found.</div>';
+        }
+
+        function toggleTaskEmployee(employeeId) {
+            const select = document.getElementById("newTaskEmployees");
+            if (!select) return;
+            const option = Array.from(select.options).find(item =>
+                Number(item.value) === Number(employeeId)
+            );
+            if (!option) return;
+            option.selected = !option.selected;
+            renderTaskEmployeePicker();
+        }
+
+        function selectAllTaskEmployees() {
+            const select = document.getElementById("newTaskEmployees");
+            if (!select) return;
+            const query = String(document.getElementById("newTaskEmployeeSearch")?.value || "")
+                .trim().toLowerCase();
+
+            Array.from(select.options).forEach(option => {
+                const employee = taskPickerEmployees.find(item =>
+                    String(item.id) === option.value
+                );
+                if (employee &&
+                    `${employee.name || ""} ${employee.employeeId || ""}`.toLowerCase().includes(query)) {
+                    option.selected = true;
+                }
+            });
+            renderTaskEmployeePicker();
+        }
+
+        function clearTaskEmployees() {
+            const select = document.getElementById("newTaskEmployees");
+            if (!select) return;
+            Array.from(select.options).forEach(option => option.selected = false);
+            renderTaskEmployeePicker();
+        }
+
         async function loadTaskManagement() {
             if (currentUser?.role !== "ADMIN") {
                 window.showToast("Only Admin can access Task Management.", "error");
@@ -6183,16 +6321,18 @@ function exportAdminAttendanceSummaryCSV() {
                 ]);
 
                 const employeeSelect = document.getElementById("newTaskEmployees");
-                const activeEmployees = (Array.isArray(employees) ? employees : [])
+                taskPickerEmployees = (Array.isArray(employees) ? employees : [])
                     .filter(employee =>
-                        employee.active === true && employee.role === "EMPLOYEE"
+                        employee.active === true && employee.role === "EMPLOYEE" &&
+                        Number.isSafeInteger(Number(employee.id)) && Number(employee.id) > 0
                     );
 
-                employeeSelect.innerHTML = activeEmployees.length
-                    ? activeEmployees.map(employee =>
+                employeeSelect.innerHTML = taskPickerEmployees.length
+                    ? taskPickerEmployees.map(employee =>
                         `<option value="${Number(employee.id)}">${escapeHtml(employee.name)} (${escapeHtml(employee.employeeId || "")})</option>`
                       ).join("")
                     : '<option value="">No active employees available</option>';
+                renderTaskEmployeePicker();
 
                 const list = Array.isArray(tasks) ? tasks : [];
 
@@ -6287,6 +6427,7 @@ function exportAdminAttendanceSummaryCSV() {
                 });
 
                 document.getElementById("createTaskForm").reset();
+                renderTaskEmployeePicker();
                 window.showToast("Task created and assigned successfully.", "success");
                 await loadTaskManagement();
             } catch (error) {
