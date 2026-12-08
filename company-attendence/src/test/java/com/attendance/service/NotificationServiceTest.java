@@ -62,6 +62,24 @@ class NotificationServiceTest {
     }
 
     @Test
+    void missingRequiredDocumentReminderIsDeduplicatedForTheWeek() {
+        Employee employee = createEmployee();
+        String weekKey = "2026-12-07";
+
+        assertTrue(notificationService.notifyMissingRequiredDocument(
+                employee, "AADHAAR", "Aadhaar", weekKey));
+        assertFalse(notificationService.notifyMissingRequiredDocument(
+                employee, "AADHAAR", "Aadhaar", weekKey));
+
+        List<?> notifications = notificationRepository
+                .findByEmployee_IdOrderByCreatedAtDesc(employee.getId());
+
+        assertEquals(1, notifications.size());
+        assertTrue(notificationRepository.existsByDedupeKey(
+                "MISSING_DOCUMENT:" + employee.getId() + ":AADHAAR:" + weekKey));
+    }
+
+    @Test
     void overdueOpenSessionCreatesOneReminderOnly() {
         Employee employee = createEmployee();
         AttendanceSession session = createOpenSession(

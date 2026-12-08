@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.attendance.entity.AttendanceSession;
 import com.attendance.repository.AttendanceSessionRepository;
 import com.attendance.service.NotificationService;
+import com.attendance.service.EmployeeFileService;
 
 @Component
 public class AttendanceScheduler {
@@ -20,12 +21,15 @@ public class AttendanceScheduler {
 
     private final AttendanceSessionRepository attendanceRepository;
     private final NotificationService notificationService;
+    private final EmployeeFileService employeeFileService;
 
     public AttendanceScheduler(
             AttendanceSessionRepository attendanceRepository,
-            NotificationService notificationService) {
+            NotificationService notificationService,
+            EmployeeFileService employeeFileService) {
         this.attendanceRepository = attendanceRepository;
         this.notificationService = notificationService;
+        this.employeeFileService = employeeFileService;
     }
 
     // Runs every five minutes for overdue open sessions.
@@ -40,6 +44,13 @@ public class AttendanceScheduler {
         for (AttendanceSession session : overdueOpenSessions) {
             notificationService.notifyMissingCheckout(session);
         }
+    }
+
+    // Remind employees about missing required documents every Monday.
+    @Scheduled(cron = "0 0 9 * * MON", zone = "Asia/Kolkata")
+    @Transactional
+    public void notifyMissingRequiredDocuments() {
+        employeeFileService.notifyMissingRequiredDocuments();
     }
 
     // Runs every midnight in India.

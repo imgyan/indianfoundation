@@ -260,13 +260,6 @@ public class EmployeeController {
 
 
     // Admin-only employee profile photo and document management.
-    @PostMapping(value = "/{id}/photo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<?> uploadEmployeePhoto(
-            @PathVariable("id") Long id,
-            @RequestParam("file") MultipartFile file) throws IOException {
-        return ResponseEntity.ok(employeeFileService.uploadEmployeePhoto(id, file));
-    }
-
     @GetMapping("/{id}/photo")
     public ResponseEntity<Resource> getEmployeePhoto(@PathVariable("id") Long id) throws IOException {
         return employeeFileResponse(employeeFileService.getEmployeePhoto(id), true);
@@ -276,13 +269,6 @@ public class EmployeeController {
     public ResponseEntity<?> deleteEmployeePhoto(@PathVariable("id") Long id) throws IOException {
         employeeFileService.deleteEmployeePhoto(id);
         return ResponseEntity.ok(Map.of("message", "Employee profile photo deleted."));
-    }
-
-    @PostMapping(value = "/{id}/documents", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<?> uploadEmployeeDocument(
-            @PathVariable("id") Long id,
-            @RequestParam("file") MultipartFile file) throws IOException {
-        return ResponseEntity.ok(employeeFileService.uploadEmployeeDocument(id, file));
     }
 
     @GetMapping("/{id}/documents")

@@ -268,6 +268,101 @@ public class NotificationService {
     }
 
     @Transactional
+    public int notifyFileWorkflowAdmins(
+            Employee submitter,
+            String requestType,
+            Long referenceId,
+            String summary) {
+
+        if (submitter == null || referenceId == null) {
+            return 0;
+        }
+
+        int count = 0;
+        for (Employee admin : employeeRepository.findByRole("ADMIN")) {
+            if (admin == null || !admin.isActive()) {
+                continue;
+            }
+
+            String dedupeKey = "FILE_WORKFLOW_ADMIN:"
+                    + requestType + ":" + referenceId + ":" + admin.getId();
+
+            if (notificationRepository.existsByDedupeKey(dedupeKey)) {
+                continue;
+            }
+
+            create(
+                    admin,
+                    "FILE_WORKFLOW",
+                    "Employee file action requires review",
+                    submitter.getName() + " (" + submitter.getEmployeeId()
+                            + "): " + summary,
+                    "FILE_WORKFLOW",
+                    referenceId,
+                    dedupeKey
+            );
+            count++;
+        }
+        return count;
+    }
+
+    @Transactional
+    public void notifyFileWorkflowEmployee(
+            Employee recipient,
+            String title,
+            String message,
+            String referenceType,
+            Long referenceId) {
+
+        if (recipient == null || !recipient.isActive()) {
+            return;
+        }
+
+        create(
+                recipient,
+                "FILE_WORKFLOW",
+                title,
+                message,
+                referenceType,
+                referenceId,
+                null
+        );
+    }
+
+    @Transactional
+    public boolean notifyMissingRequiredDocument(
+            Employee recipient,
+            String category,
+            String categoryLabel,
+            String weekKey) {
+
+        if (recipient == null || !recipient.isActive()
+                || category == null || weekKey == null) {
+            return false;
+        }
+
+        String dedupeKey = "MISSING_DOCUMENT:"
+                + recipient.getId() + ":" + category + ":" + weekKey;
+
+        if (notificationRepository.existsByDedupeKey(dedupeKey)) {
+            return false;
+        }
+
+        create(
+                recipient,
+                "MISSING_DOCUMENT",
+                "Required document missing",
+                "Please upload your required " + categoryLabel
+                        + " document. Open My Documents to request upload permission "
+                        + "and submit the document for verification.",
+                "DOCUMENT_CHECKLIST",
+                null,
+                dedupeKey
+        );
+        return true;
+    }
+
+    @Transactional
     public boolean notifyMissingCheckout(AttendanceSession session) {
         if (session == null || !session.isCurrentlyWorking()
                 || session.getCheckIn() == null) {

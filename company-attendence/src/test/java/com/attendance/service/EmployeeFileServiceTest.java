@@ -16,6 +16,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.core.env.Environment;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -96,63 +97,48 @@ class EmployeeFileServiceTest {
     }
 
     @Test
-    void photoUploadRollbackRemovesNewFile() {
+    void administratorPhotoUploadIsForbidden() {
         Employee employee = createEmployee();
-        AtomicReference<Path> uploadedFile = new AtomicReference<>();
 
-        transactions.executeWithoutResult(status -> {
-            try {
-                employeeFileService.uploadEmployeePhoto(
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> employeeFileService.uploadEmployeePhoto(
                         employee.getId(),
                         new MockMultipartFile("file", "photo.png", "image/png", PNG_HEADER)
-                );
-            } catch (IOException e) {
-                throw new RuntimeException(e);
-            }
+                )
+        );
 
-            Employee updated = employeeRepository.findById(employee.getId()).orElseThrow();
-            uploadedFile.set(photoDirectory.resolve(updated.getProfilePhotoFileName()));
-
-            assertTrue(Files.exists(uploadedFile.get()));
-            status.setRollbackOnly();
-        });
-
-        assertNotNull(uploadedFile.get());
-        assertFalse(Files.exists(uploadedFile.get()));
+        assertEquals(403, exception.getStatusCode().value());
         assertNull(employeeRepository.findById(employee.getId())
                 .orElseThrow().getProfilePhotoFileName());
+        try (var files = Files.list(photoDirectory)) {
+            assertEquals(0, files.count(), "No photo should be created");
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
     }
 
     @Test
-    void documentUploadRollbackRemovesNewFile() {
+    void administratorDocumentUploadIsForbidden() {
         Employee employee = createEmployee();
-        AtomicReference<Path> uploadedFile = new AtomicReference<>();
 
-        transactions.executeWithoutResult(status -> {
-            try {
-                employeeFileService.uploadEmployeeDocument(
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> employeeFileService.uploadEmployeeDocument(
                         employee.getId(),
                         new MockMultipartFile("file", "identity.pdf",
                                 "application/pdf", PDF_HEADER)
-                );
-            } catch (IOException e) {
-                throw new RuntimeException(e);
-            }
+                )
+        );
 
-            EmployeeDocument saved = documentRepository
-                    .findByEmployee_IdOrderByUploadedAtDesc(employee.getId())
-                    .get(0);
-
-            uploadedFile.set(documentDirectory.resolve(saved.getStoredFileName()));
-
-            assertTrue(Files.exists(uploadedFile.get()));
-            status.setRollbackOnly();
-        });
-
-        assertNotNull(uploadedFile.get());
-        assertFalse(Files.exists(uploadedFile.get()));
+        assertEquals(403, exception.getStatusCode().value());
         assertTrue(documentRepository
                 .findByEmployee_IdOrderByUploadedAtDesc(employee.getId()).isEmpty());
+        try (var files = Files.list(documentDirectory)) {
+            assertEquals(0, files.count(), "No document should be created");
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
     }
 
     @Test
