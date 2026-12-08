@@ -142,6 +142,35 @@ class EmployeeFileServiceTest {
     }
 
     @Test
+    void legacyDocumentWithoutCategoryIsReturnedAsUncategorized() {
+        Employee employee = createEmployee();
+
+        EmployeeDocument document = new EmployeeDocument();
+        document.setEmployee(employee);
+        document.setEmployeeIdSnapshot(employee.getEmployeeId());
+        document.setEmployeeNameSnapshot(employee.getName());
+        document.setOriginalFileName("legacy-identity.pdf");
+        document.setStoredFileName(UUID.randomUUID() + ".pdf");
+        document.setContentType("application/pdf");
+        document.setFileSize(PDF_HEADER.length);
+        document.setUploadedAt(LocalDateTime.now());
+        document.setDocumentCategory(null);
+
+        documentRepository.saveAndFlush(document);
+
+        // Simulate a legacy database row created before verification_status existed.
+        document.setVerificationStatus(null);
+        documentRepository.saveAndFlush(document);
+
+        var documents = employeeFileService.getEmployeeDocuments(employee.getId());
+
+        assertEquals(1, documents.size());
+        assertNull(documents.get(0).get("documentCategory"));
+        assertEquals("Uncategorized", documents.get(0).get("documentCategoryLabel"));
+        assertEquals("APPROVED", documents.get(0).get("verificationStatus"));
+    }
+
+    @Test
     void photoDeletionWaitsUntilTransactionCommits() throws IOException {
         Employee employee = createEmployee();
         String storedName = UUID.randomUUID() + ".png";
