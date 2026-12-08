@@ -1,4 +1,4 @@
-const CACHE_NAME = "company-attendance-static-v4";
+const CACHE_NAME = "company-attendance-static-v5";
 const STATIC_ASSETS = [
   "/offline.html",
   "/css/themes.css",
@@ -7,8 +7,8 @@ const STATIC_ASSETS = [
   "/icons/indian-foundation-logo.png",
   "/icons/favicon-32.png",
   "/icons/app-icon-180.png",
-  "/icons/app-icon-192.png",
-  "/icons/app-icon-512.png"
+  "/icons/indian-foundation-app-192-v2.png",
+  "/icons/indian-foundation-app-512-v2.png"
 ];
 
 self.addEventListener("install", event => {
