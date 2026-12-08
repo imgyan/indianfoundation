@@ -1378,6 +1378,12 @@ leave requests, expense claims, and workforce records efficiently.<br><br>
 
 
 
+					if (pendingNotificationTarget?.type === "ATTENDANCE") {
+					                        focusNotificationTarget(
+					                            [notificationTargetId("attendance", pendingNotificationTarget.id)],
+					                            "This session is not in today's attendance list."
+					                        );
+					                    }
 					return;
 
 
@@ -1394,7 +1400,7 @@ leave requests, expense claims, and workforce records efficiently.<br><br>
 
 
 
-            <tr>
+            <tr id="notification-attendance-${Number(session.id)}">
 
 
 
@@ -1459,6 +1465,12 @@ leave requests, expense claims, and workforce records efficiently.<br><br>
 
 
         `).join("");
+
+                        if (pendingNotificationTarget?.type === "ATTENDANCE") {
+                            focusNotificationTarget([
+                                notificationTargetId("attendance", pendingNotificationTarget.id)
+                            ], "This session is not in today's attendance list.");
+                        }
 
 
 
@@ -2729,7 +2741,7 @@ function exportAdminAttendanceSummaryCSV() {
 
 
 
-        return `<div class="expense-record">
+        return `<div class="expense-record" id="notification-expense-${Number(expense.id)}">
 
             <h4>${escapeExpenseHTML(expense.title)}</h4>
 
@@ -2807,6 +2819,12 @@ function exportAdminAttendanceSummaryCSV() {
                     : (showOnlyMyPendingExpenses
                         ? "<p>You have no pending expense requests. Your requests may already have been reviewed.</p>"
                         : "<p>You have not submitted any expense claims yet.</p>");
+
+                if (pendingNotificationTarget?.type === "EXPENSE") {
+                    focusNotificationTarget([
+                        notificationTargetId("expense", pendingNotificationTarget.id)
+                    ], "The expense claim is no longer available.");
+                }
 
 
 
@@ -2890,13 +2908,21 @@ function exportAdminAttendanceSummaryCSV() {
             const type = document.getElementById("adminExpenseFilterType")?.value || "ALL";
             const selectedEmployeeId = document.getElementById("adminExpenseEmployeeSelect")?.value || "";
             const statusFilter = document.getElementById("adminExpenseStatusFilter")?.value || "ALL";
-            const filtered = adminExpenseRecords.filter(expense => {
+            let filtered = adminExpenseRecords.filter(expense => {
                 const employeeMatches = (type === "ID" || type === "NAME")
                     ? selectedEmployeeId && String(expense.employeeId || "") === selectedEmployeeId
                     : true;
                 const statusMatches = statusFilter === "ALL" || String(expense.status || "").toUpperCase() === statusFilter;
                 return employeeMatches && statusMatches;
             });
+
+            if (pendingNotificationTarget?.type === "EXPENSE") {
+                const targetExpense = adminExpenseRecords.find(item =>
+                    Number(item.id) === Number(pendingNotificationTarget.id));
+                if (targetExpense && !filtered.some(item => Number(item.id) === Number(targetExpense.id))) {
+                    filtered = [...filtered, targetExpense];
+                }
+            }
             const summary = document.getElementById("adminExpenseFilterSummary");
             if (summary) summary.textContent = `Showing ${filtered.length} of ${adminExpenseRecords.length} expense claim(s)${statusFilter === "PENDING" ? " · Pending approval queue" : statusFilter !== "ALL" ? " · " + statusFilter.toLowerCase() : ""}`;
 
@@ -2944,6 +2970,12 @@ function exportAdminAttendanceSummaryCSV() {
             container.innerHTML = filtered.length
                 ? filtered.map(item => renderExpenseCard(item, true)).join("")
                 : (adminExpenseRecords.length ? (type === "ALL" ? "<p>No employee expense claims found.</p>" : "<p>No expense claims found for this employee.</p>") : "<p>No employee expense claims found.</p>");
+
+            if (pendingNotificationTarget?.type === "EXPENSE") {
+                focusNotificationTarget([
+                    notificationTargetId("expense", pendingNotificationTarget.id)
+                ], "The expense claim is no longer available.");
+            }
         }
 
         async function loadAdminExpenses() {
@@ -3223,7 +3255,7 @@ function exportAdminAttendanceSummaryCSV() {
                         if (photoHistory) {
                             photoHistory.innerHTML = (Array.isArray(photoSubmissions) && photoSubmissions.length)
                                 ? "<strong>Photo submission history</strong>" + photoSubmissions.map(item =>
-                                    `<div class="employee-file-history-row">
+                                    `<div class="employee-file-history-row" id="notification-file-photo-${Number(item.id)}">
                                         <span>${escapeHtml(item.fileName || "Profile photo")} — ${escapeHtml(employeeFileStatusLabel(item.status))}</span>
                                         <small>${escapeHtml(item.adminRemarks || "")}</small>
                                     </div>`).join("")
@@ -3284,7 +3316,7 @@ function exportAdminAttendanceSummaryCSV() {
                                 .filter(item => item.fileType === "DOCUMENT");
                             permissionHistory.innerHTML = documentRequests.length
                                 ? "<strong>Upload permission history</strong>" + documentRequests.map(item =>
-                                    `<div class="employee-file-history-row">
+                                    `<div class="employee-file-history-row" id="notification-file-permission-${Number(item.id)}">
                                         <span>${escapeHtml(item.documentCategory || "Document")} — ${escapeHtml(employeeFileStatusLabel(item.status))}</span>
                                         <small>${escapeHtml(item.adminRemarks || "")}</small>
                                     </div>`).join("")
@@ -3311,7 +3343,7 @@ function exportAdminAttendanceSummaryCSV() {
                                 const id = Number(doc.id);
                                 const date = doc.uploadedAt ? new Date(doc.uploadedAt).toLocaleDateString() : "";
                                 return `
-                                    <div class="employee-document-row">
+                                    <div class="employee-document-row" id="notification-employee-document-${Number(doc.id)}">
                                         <div class="employee-document-info">
                                             <strong>${escapeHtml(doc.documentCategoryLabel || doc.documentCategory || "Uncategorized")} — ${escapeHtml(doc.fileName || "Document")}</strong>
                                             <small>${formatEmployeeFileSize(doc.fileSize)} · ${escapeHtml(date)} · ${escapeHtml(employeeFileStatusLabel(doc.verificationStatus))}</small>
@@ -3328,6 +3360,26 @@ function exportAdminAttendanceSummaryCSV() {
                         }
                     } catch (error) {
                         container.textContent = error.message || "Unable to load documents.";
+                    }
+
+                    const target = pendingNotificationTarget;
+                    if (target?.type === "FILE_PERMISSION") {
+                        focusNotificationTarget([
+                            notificationTargetId("file-permission", target.id)
+                        ], "This upload permission request is no longer available.");
+                    } else if (target?.type === "PHOTO_SUBMISSION") {
+                        focusNotificationTarget([
+                            notificationTargetId("file-photo", target.id)
+                        ], "This photo submission is no longer available.");
+                    } else if (target?.type === "EMPLOYEE_DOCUMENT") {
+                        focusNotificationTarget([
+                            notificationTargetId("employee-document", target.id)
+                        ], "This employee document is no longer available.");
+                    } else if (target?.type === "DOCUMENT_CHECKLIST") {
+                        focusNotificationTarget(
+                            ["myDocumentChecklist"],
+                            "The document checklist is not available."
+                        );
                     }
                 }
 
@@ -4634,20 +4686,25 @@ function exportAdminAttendanceSummaryCSV() {
                     (!q || haystack.includes(q)) && (!from || applied >= from) && (!to || applied <= to);
             }).sort((a,b) => String(b.appliedAt || '').localeCompare(String(a.appliedAt || '')));
         }
-        function renderLeaveRequests() {
+        function renderLeaveRequests(focusNotification = true) {
             const admin = currentUser?.role === 'ADMIN';
             const rows = getFilteredLeaveRequests();
             const body = document.getElementById('leaveTableBody');
             document.getElementById('leaveResultCount').textContent = `Showing ${rows.length} of ${leaveRequests.length} request(s)`;
-            if (!rows.length) { body.innerHTML = `<tr><td colspan="${admin ? 8 : 7}" style="text-align:center;padding:24px">No leave requests match the selected filters.</td></tr>`; return; }
+            if (!rows.length) {
+                body.innerHTML = `<tr><td colspan="${admin ? 8 : 7}" style="text-align:center;padding:24px">No leave requests match the selected filters.</td></tr>`;
+                if (focusNotification) focusPendingLeaveNotification();
+                return;
+            }
             body.innerHTML = rows.map(x => {
                 const status = String(x.status || 'PENDING').toUpperCase();
                 const badge = `<span class="status-badge ${status.toLowerCase()}">${leaveEscape(status)}</span>`;
                 const days = leaveDays(String(x.startDate || '').slice(0,10),String(x.endDate || '').slice(0,10));
                 const common = `<td>${leaveEscape(String(x.leaveType || '').replaceAll('_',' '))}</td><td>${leaveDateText(x.startDate)} – ${leaveDateText(x.endDate)}</td><td>${x.halfDay ? '0.5' : (days || '—')}</td><td style="white-space:normal;min-width:170px">${leaveEscape(x.reason)}</td><td>${leaveDateText(x.appliedAt)}</td><td>${badge}</td>`;
                 const remarks = admin && status === 'PENDING' ? `<td style="min-width:230px"><textarea id="leaveRemarks${Number(x.id)}" rows="2" maxlength="1000" placeholder="Remarks (required for rejection)" style="width:100%"></textarea><div style="display:flex;gap:7px;margin-top:7px"><button type="button" class="leave-btn leave-approve" onclick="reviewLeave(${Number(x.id)},'APPROVED')"><span>✓</span> Approve</button><button type="button" class="leave-btn leave-reject" onclick="reviewLeave(${Number(x.id)},'REJECTED')"><span>×</span> Reject</button></div></td>` : `<td style="white-space:normal;min-width:140px">${leaveEscape(x.adminRemarks || '—')}</td>`;
-                return `<tr>${admin ? `<td>${leaveEscape(x.employeeName || '—')}<small style="display:block">${leaveEscape(x.employeeId || '')}</small></td>` : ''}${common}${remarks}</tr>`;
+                return `<tr id="notification-leave-${Number(x.id)}">${admin ? `<td>${leaveEscape(x.employeeName || '—')}<small style="display:block">${leaveEscape(x.employeeId || '')}</small></td>` : ''}${common}${remarks}</tr>`;
             }).join('');
+            if (focusNotification) focusPendingLeaveNotification();
         }
         function resetLeaveFilters() {
             ['leaveSearch','leaveStatusFilter','leaveTypeFilter','leaveFromFilter','leaveToFilter'].forEach(id => { const el=document.getElementById(id); if (el) el.value = id.includes('Filter') ? 'ALL' : ''; });
@@ -5858,6 +5915,65 @@ function exportAdminAttendanceSummaryCSV() {
                     })[character]);
                 }
 
+                // Exact record targeted by the most recently opened notification.
+                let pendingNotificationTarget = null;
+
+                function notificationTargetId(type, id) {
+                    const number = Number(id);
+                    if (!Number.isSafeInteger(number) || number <= 0) return null;
+                    return `notification-${type}-${number}`;
+                }
+
+                function focusNotificationTarget(candidateIds, fallbackMessage) {
+                    if (!pendingNotificationTarget) return false;
+
+                    for (const id of candidateIds) {
+                        if (!id) continue;
+                        const element = document.getElementById(id);
+                        if (!element) continue;
+
+                        element.scrollIntoView({
+                            behavior: "smooth",
+                            block: "center"
+                        });
+                        element.classList.add("notification-target-highlight");
+
+                        window.setTimeout(() => {
+                            element.classList.remove("notification-target-highlight");
+                        }, 4000);
+
+                        pendingNotificationTarget = null;
+                        return true;
+                    }
+
+                    if (fallbackMessage) {
+                        window.showToast?.(fallbackMessage, "warning");
+                        pendingNotificationTarget = null;
+                    }
+                    return false;
+                }
+
+                function focusPendingLeaveNotification() {
+                    if (pendingNotificationTarget?.type !== "LEAVE") return;
+                    const id = notificationTargetId("leave", pendingNotificationTarget.id);
+                    if (document.getElementById(id)) {
+                        focusNotificationTarget([id]);
+                        return;
+                    }
+
+                    // Clear filters and render once without recursively retrying focus.
+                    ['leaveSearch','leaveStatusFilter','leaveTypeFilter','leaveFromFilter','leaveToFilter']
+                        .forEach(filterId => {
+                            const element = document.getElementById(filterId);
+                            if (element) element.value = filterId.includes('Filter') ? 'ALL' : '';
+                        });
+                    renderLeaveRequests(false);
+                    focusNotificationTarget(
+                        [id],
+                        "The leave request is no longer available."
+                    );
+                }
+
                 function toggleNotificationPanel() {
                     const panel = document.getElementById("notificationPanel");
                     const bell = document.getElementById("notificationBell");
@@ -5889,6 +6005,12 @@ function exportAdminAttendanceSummaryCSV() {
                         if (!Number.isSafeInteger(id) || id <= 0) return "";
 
                         const unread = !item.read && !item.readAt;
+                        const referenceId = item.referenceId == null
+                            ? null
+                            : Number(item.referenceId);
+                        const safeReferenceId = Number.isSafeInteger(referenceId) && referenceId > 0
+                            ? referenceId
+                            : "null";
                         const date = item.createdAt
                             ? new Date(item.createdAt).toLocaleString()
                             : "";
@@ -5896,7 +6018,7 @@ function exportAdminAttendanceSummaryCSV() {
                         return `
                             <button type="button"
                                     class="notification-item ${unread ? "unread" : ""}"
-                                    onclick="openNotification(${id}, '${notificationEscape(item.referenceType || "")}')">
+                                    onclick="openNotification(${id}, '${notificationEscape(item.referenceType || "")}', ${safeReferenceId})">
                                 <span class="notification-item-dot">${unread ? "●" : "○"}</span>
                                 <span class="notification-item-content">
                                     <strong>${notificationEscape(item.title || "Notification")}</strong>
@@ -5948,7 +6070,7 @@ function exportAdminAttendanceSummaryCSV() {
                     }
                 }
 
-                async function openNotification(id, referenceType) {
+                async function openNotification(id, referenceType, referenceId = null) {
                     try {
                         await api(`/api/notifications/${id}/read`, { method: "PATCH" });
                         await loadNotifications();
@@ -5958,20 +6080,50 @@ function exportAdminAttendanceSummaryCSV() {
 
                     closeNotificationPanel();
 
+                    const type = String(referenceType || "").toUpperCase();
+                    const recordId = Number.isSafeInteger(Number(referenceId))
+                        && Number(referenceId) > 0
+                        ? Number(referenceId)
+                        : null;
+
+                    pendingNotificationTarget = recordId == null
+                        ? { type, id: null }
+                        : { type, id: recordId };
+
+                    const isAdmin = currentUser?.role === "ADMIN";
                     const destinations = {
                         LEAVE: "leave",
                         EXPENSE: "expenses",
-                        ATTENDANCE: "attendance"
+                        ATTENDANCE: "attendance",
+                        TASK: isAdmin ? "taskManagement" : "myTasks",
+                        FILE_WORKFLOW: isAdmin ? "fileWorkflow" : "profile",
+                        FILE_PERMISSION: "profile",
+                        PHOTO_SUBMISSION: "profile",
+                        EMPLOYEE_DOCUMENT: "profile",
+                        DOCUMENT_CHECKLIST: "profile"
                     };
 
-                    const target = destinations[String(referenceType || "").toUpperCase()];
-                    if (target) {
-                        const navLink = Array.from(document.querySelectorAll(".nav a"))
-                            .find(link => (link.getAttribute("onclick") || "")
-                                .includes(`showSection('${target}'`));
-
-                        showSection(target, navLink || null);
+                    const target = destinations[type];
+                    if (!target) {
+                        pendingNotificationTarget = null;
+                        return;
                     }
+
+                    const navLink = Array.from(document.querySelectorAll(".nav a"))
+                        .find(link => (link.getAttribute("onclick") || "")
+                            .includes(`showSection('${target}'`));
+
+                    showSection(target, navLink || null);
+
+                    // These sections are not loaded by showSection().
+                    if (type === "TASK") {
+                        if (isAdmin) await loadTaskManagement();
+                        else await loadMyTasks();
+                    } else if (type === "FILE_WORKFLOW" && isAdmin) {
+                        await loadFileWorkflow();
+                    }
+
+
                 }
 
                 async function markAllNotificationsRead() {
@@ -6159,6 +6311,12 @@ function exportAdminAttendanceSummaryCSV() {
 
                 if (!Array.isArray(tasks) || !tasks.length) {
                     body.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:24px">No tasks assigned to you.</td></tr>';
+                    if (pendingNotificationTarget?.type === "TASK") {
+                                            focusNotificationTarget(
+                                                [notificationTargetId("task", pendingNotificationTarget.id)],
+                                                "This task is no longer assigned or available."
+                                            );
+                                        }
                     return;
                 }
 
@@ -6170,7 +6328,7 @@ function exportAdminAttendanceSummaryCSV() {
                         ? '<span class="status-badge rejected">OVERDUE</span>'
                         : "";
 
-                    return `<tr>
+                    return `<tr id="notification-task-${Number(task.taskId)}">
                         <td style="white-space:normal;min-width:180px">
                             <strong>${escapeHtml(task.title)}</strong>
                             <small style="display:block;white-space:normal">${escapeHtml(task.description || "")}</small>
@@ -6189,6 +6347,12 @@ function exportAdminAttendanceSummaryCSV() {
                         </td>
                     </tr>`;
                 }).join("");
+
+                if (pendingNotificationTarget?.type === "TASK") {
+                    focusNotificationTarget([
+                        notificationTargetId("task", pendingNotificationTarget.id)
+                    ], "This task is no longer assigned or available.");
+                }
             } catch (error) {
                 body.innerHTML = `<tr><td colspan="5" style="text-align:center">${escapeHtml(error.message || "Unable to load tasks.")}</td></tr>`;
             }
@@ -6348,6 +6512,12 @@ function exportAdminAttendanceSummaryCSV() {
 
                 if (!list.length) {
                     body.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:24px">No tasks created yet.</td></tr>';
+                    if (pendingNotificationTarget?.type === "TASK") {
+                                            focusNotificationTarget(
+                                                [notificationTargetId("task", pendingNotificationTarget.id)],
+                                                "This task is no longer available."
+                                            );
+                                        }
                     return;
                 }
 
@@ -6369,7 +6539,7 @@ function exportAdminAttendanceSummaryCSV() {
                         ? '<span class="status-badge rejected">OVERDUE</span>'
                         : "";
 
-                    return `<tr>
+                    return `<tr id="notification-task-${Number(task.id)}">
                         <td style="white-space:normal;min-width:180px">
                             <strong>${escapeHtml(task.title)}</strong>
                             <small style="display:block;white-space:normal">${escapeHtml(task.description || "")}</small>
@@ -6383,6 +6553,12 @@ function exportAdminAttendanceSummaryCSV() {
                         <td>${cancelled ? "—" : `<button type="button" class="btn" onclick="cancelWorkTask(${Number(task.id)})">Cancel</button>`}</td>
                     </tr>`;
                 }).join("");
+
+                if (pendingNotificationTarget?.type === "TASK") {
+                    focusNotificationTarget([
+                        notificationTargetId("task", pendingNotificationTarget.id)
+                    ], "This task is no longer available.");
+                }
             } catch (error) {
                 body.innerHTML = `<tr><td colspan="6" style="text-align:center">${escapeHtml(error.message || "Unable to load tasks.")}</td></tr>`;
             }
@@ -6471,8 +6647,9 @@ function exportAdminAttendanceSummaryCSV() {
                 ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
         }
 
-        function fileWorkflowCard(title, details, actions) {
-            return `<div class="workflow-item"><strong>${fileWorkflowEscape(title)}</strong>
+        function fileWorkflowCard(title, details, actions, recordId = "") {
+            const safeId = String(recordId || "").replace(/[^a-zA-Z0-9_-]/g, "");
+            return `<div class="workflow-item" ${safeId ? `id="${safeId}"` : ""}><strong>${fileWorkflowEscape(title)}</strong>
                 <div class="workflow-meta">${details}</div>${actions || ""}</div>`;
         }
 
@@ -6496,6 +6673,14 @@ function exportAdminAttendanceSummaryCSV() {
                 renderFileDocumentQueue(documents || []);
                 renderFileRequirementSettings(requirements || []);
                 document.getElementById("fileWorkflowMessage").textContent = "";
+
+                if (pendingNotificationTarget?.type === "FILE_WORKFLOW") {
+                    focusNotificationTarget([
+                        notificationTargetId("file-permission", pendingNotificationTarget.id),
+                        notificationTargetId("file-photo", pendingNotificationTarget.id),
+                        notificationTargetId("file-document", pendingNotificationTarget.id)
+                    ], "This file workflow item is no longer awaiting review.");
+                }
             } catch (error) {
                 ids.forEach(id => document.getElementById(id).innerHTML = fileWorkflowEmpty("Unable to load. Please refresh."));
                 document.getElementById("fileWorkflowMessage").textContent = error.message || "Unable to load workflow.";
@@ -6514,7 +6699,8 @@ function exportAdminAttendanceSummaryCSV() {
                     `<textarea class="workflow-remarks" id="permissionRemarks${id}" placeholder="Rejection reason or remarks"></textarea>
                     <div class="workflow-actions">
                     <button class="workflow-approve" onclick="reviewFilePermission(${id},'APPROVED')">Approve permission</button>
-                    <button class="workflow-reject" onclick="reviewFilePermission(${id},'REJECTED')">Reject request</button></div>`);
+                    <button class="workflow-reject" onclick="reviewFilePermission(${id},'REJECTED')">Reject request</button></div>`,
+                    `notification-file-permission-${id}`);
             }).join("");
         }
 
@@ -6530,7 +6716,8 @@ function exportAdminAttendanceSummaryCSV() {
                     `<textarea class="workflow-remarks" id="photoRemarks${id}" placeholder="Rejection reason or remarks"></textarea>
                     <div class="workflow-actions">
                     <button class="workflow-approve" onclick="reviewFilePhoto(${id},'APPROVED')">Approve photo</button>
-                    <button class="workflow-reject" onclick="reviewFilePhoto(${id},'REJECTED')">Reject photo</button></div>`);
+                    <button class="workflow-reject" onclick="reviewFilePhoto(${id},'REJECTED')">Reject photo</button></div>`,
+                    `notification-file-photo-${id}`);
             }).join("");
         }
 
@@ -6546,7 +6733,8 @@ function exportAdminAttendanceSummaryCSV() {
                     `<textarea class="workflow-remarks" id="documentRemarks${id}" placeholder="Rejection reason or remarks"></textarea>
                     <div class="workflow-actions">
                     <button class="workflow-approve" onclick="reviewFileDocument(${id},'APPROVED')">Verify document</button>
-                    <button class="workflow-reject" onclick="reviewFileDocument(${id},'REJECTED')">Reject / request replacement</button></div>`);
+                    <button class="workflow-reject" onclick="reviewFileDocument(${id},'REJECTED')">Reject / request replacement</button></div>`,
+                    `notification-file-document-${id}`);
             }).join("");
         }
 

@@ -1847,6 +1847,15 @@ tr:hover td {
 }
 
 
+/* Temporary visual focus when opening a record from a notification. */
+.notification-target-highlight {
+    outline: 3px solid var(--primary-color, #3b82f6) !important;
+    outline-offset: 4px;
+    box-shadow: 0 0 0 6px rgba(59, 130, 246, 0.16) !important;
+    border-radius: 10px;
+    transition: outline-color 0.2s ease, box-shadow 0.2s ease;
+}
+
 /* Employee profile photo: strictly contained inside circular avatar */
 .avatar {
     position: relative;
