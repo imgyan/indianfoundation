@@ -107,7 +107,8 @@ class AttendanceSalaryEvaluationServiceTest {
 
         assertTrue(result.automaticCheckoutPresent());
         assertTrue(result.requiresAdminReview());
-        assertEquals("FULL_DAY", result.attendanceStatus());
+        assertEquals(480, result.totalMinutes());
+        assertEquals("REVIEW_REQUIRED", result.attendanceStatus());
     }
 
     @Test

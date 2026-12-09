@@ -203,6 +203,10 @@ public class AttendanceSalaryEvaluationService {
                     automaticCheckoutRequiresReview
                     && day.automaticCheckoutPresent;
 
+            if (reviewRequired) {
+                status = "REVIEW_REQUIRED";
+            }
+
             result.add(new AttendanceDayEvaluationResponse(
                     day.employeeId,
                     day.employeeName,
