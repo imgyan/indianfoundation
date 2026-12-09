@@ -296,6 +296,7 @@
                 <a onclick="showSection('attendance',this)">◷ &nbsp; Attendance</a>
                 <a onclick="showSection('leave',this)">▣ &nbsp; Leave Management</a>
                 <a onclick="showSection('expenses',this)">₹ &nbsp; Expenses</a>
+                <a onclick="showSection('salary',this);loadSalarySection()">₹ &nbsp; Salary Management</a>
                 <a onclick="showSection('profile',this)">♙ &nbsp; My Profile</a>
                 <a id="myTasksMenu" onclick="showSection('myTasks',this);loadMyTasks()">✓ &nbsp; My Tasks</a>
                 <a id="taskManagementMenu" onclick="showSection('taskManagement',this);loadTaskManagement()">▤ &nbsp; Task Management</a>
@@ -798,6 +799,92 @@ leave requests, expense claims, and workforce records efficiently.<br><br>
                     <p id="adminExpenseFilterSummary" class="expense-filter-summary"></p>
                     <div id="adminExpenseTotals" class="admin-expense-totals" aria-live="polite"></div>
                     <div id="adminExpenseList"><p>Loading expense claims...</p></div>
+                </div>
+            </section>
+
+            <section id="salary" class="page-section hidden">
+                <div class="section-header">
+                    <h2>Salary Management</h2>
+                    <p>Manage salary structures and view effective-dated salary history.</p>
+                </div>
+
+                <div id="salaryEmployeePanel" class="dashboard-card hidden">
+                    <h3>My Salary Structure</h3>
+                    <div id="mySalaryDetails" aria-live="polite">
+                        <p>Open this section to load your salary information.</p>
+                    </div>
+                </div>
+
+                <div id="salaryAdminPanel" class="hidden">
+                    <div class="dashboard-card">
+                        <h3>Create or Revise Salary Structure</h3>
+                        <form id="salaryForm" onsubmit="saveSalaryStructure(event)">
+                            <div class="form-grid">
+                                <div class="form-group">
+                                    <label for="salaryMode">Action</label>
+                                    <select id="salaryMode" onchange="toggleSalaryMode()">
+                                        <option value="CREATE">Create new salary structure</option>
+                                        <option value="REVISION">Add salary revision</option>
+                                    </select>
+                                </div>
+                                <div class="form-group" id="salaryEmployeeField">
+                                    <label for="salaryEmployeeSelect">Employee</label>
+                                    <select id="salaryEmployeeSelect" required>
+                                        <option value="">Select employee</option>
+                                    </select>
+                                </div>
+                                <div class="form-group hidden" id="salaryRevisionField">
+                                    <label for="salaryRevisionSelect">Existing salary structure</label>
+                                    <select id="salaryRevisionSelect" onchange="prefillSalaryRevision()">
+                                        <option value="">Select salary structure</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="salaryEffectiveFrom">Effective from</label>
+                                    <input type="date" id="salaryEffectiveFrom" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="salaryCalculationMethod">Calculation method</label>
+                                    <select id="salaryCalculationMethod" required>
+                                        <option value="FIXED_MONTHLY">Fixed monthly</option>
+                                        <option value="MONTHLY_PRORATION">Monthly proration</option>
+                                        <option value="DAILY_WAGE">Daily wage</option>
+                                        <option value="ATTENDANCE_BASED">Attendance based</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="salaryBaseAmount">Basic Salary (₹)</label>
+                                    <input type="number" id="salaryBaseAmount" min="0.01" max="9999999999.99" step="0.01" required>
+                                </div>
+                                <div class="form-group full-width">
+                                    <label for="salaryNotes">Revision notes (optional)</label>
+                                    <textarea id="salaryNotes" maxlength="1000" rows="2" placeholder="Reason for salary structure or revision"></textarea>
+                                </div>
+                            </div>
+
+                            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:18px 0 10px">
+                                <h4 style="margin:0">Salary components</h4>
+                                <button type="button" class="btn btn-light" onclick="addSalaryComponentRow()">+ Add component</button>
+                            </div>
+                            <p class="text-muted">Basic Salary is the base. Add additional earnings such as HRA and allowances, and deductions such as PF. Existing components load automatically when you select a salary structure for revision.</p>
+                            <div id="salaryComponentsList" aria-live="polite"></div>
+                            <div class="form-actions">
+                                <button type="submit" id="salarySaveButton">Save Salary Structure</button>
+                                <button type="button" class="btn btn-light" onclick="loadSalarySection()">Refresh</button>
+                            </div>
+                            <p id="salaryFormMessage" role="status" aria-live="polite"></p>
+                        </form>
+                    </div>
+
+                    <div class="dashboard-card">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+                            <h3>Employee Salary Structures</h3>
+                            <button type="button" class="btn" onclick="loadSalarySection()">Refresh list</button>
+                        </div>
+                        <div id="salaryStructureList">
+                            <p>Loading salary structures...</p>
+                        </div>
+                    </div>
                 </div>
             </section>
 
@@ -4823,7 +4910,404 @@ function exportAdminAttendanceSummaryCSV() {
             } catch (error) { alert(error.message); }
         }
 
-				function showSection(sectionId, element) {
+
+let salaryStructures = [];
+
+function salaryMoney(value, currency = "INR") {
+    const amount = Number(value);
+    if (!Number.isFinite(amount)) return "—";
+    return new Intl.NumberFormat("en-IN", {
+        style: "currency",
+        currency: currency || "INR",
+        maximumFractionDigits: 2
+    }).format(amount);
+}
+
+function renderSalaryStructure(structure) {
+    const revisions = Array.isArray(structure.revisions) ? structure.revisions : [];
+
+    if (!revisions.length) {
+        return `<p>No salary revisions are available.</p>`;
+    }
+
+    const history = revisions.map(revision => {
+        const components = Array.isArray(revision.components) ? revision.components : [];
+        const componentHtml = components.length
+            ? `<ul>${components.map(component =>
+                `<li>${escapeHtml(component.name)} (${escapeHtml(component.componentType)}): ${salaryMoney(component.amount, revision.currency)}</li>`
+              ).join("")}</ul>`
+            : "<p>No additional components.</p>";
+
+        return `
+            <div class="dashboard-card" style="margin-top:12px">
+                <h4>Revision ${Number(revision.revisionNumber) || "—"}</h4>
+                <p><strong>Effective from:</strong> ${escapeHtml(revision.effectiveFrom || "—")}</p>
+                <p><strong>Effective to:</strong> ${escapeHtml(revision.effectiveTo || "Current")}</p>
+                <p><strong>Calculation:</strong> ${escapeHtml(revision.calculationMethod || "—").replaceAll("_", " ")}</p>
+                <p><strong>Basic Salary:</strong> ${salaryMoney(revision.baseAmount, revision.currency)}</p>
+                ${revision.notes ? `<p><strong>Notes:</strong> ${escapeHtml(revision.notes)}</p>` : ""}
+                <strong>Components</strong>
+                ${componentHtml}
+            </div>`;
+    }).join("");
+
+    return history;
+}
+
+function salaryStructureCard(structure) {
+    return `
+        <div class="dashboard-card" style="margin-bottom:16px">
+            <h3>${escapeHtml(structure.employeeName || "Employee")}</h3>
+            <p><strong>Employee ID:</strong> ${escapeHtml(structure.employeeId || "—")}</p>
+            <p><strong>Department:</strong> ${escapeHtml(structure.department || "—")}</p>
+            <p><strong>Designation:</strong> ${escapeHtml(structure.designation || "—")}</p>
+            <h4>Salary revision history</h4>
+            ${renderSalaryStructure(structure)}
+        </div>`;
+}
+
+function renderSalaryComponents(components = []) {
+    const list = document.getElementById("salaryComponentsList");
+    if (!list) return;
+
+    list.replaceChildren();
+
+    if (!Array.isArray(components) || components.length === 0) {
+        const empty = document.createElement("p");
+        empty.className = "salary-components-empty";
+        empty.textContent = "No components added yet. Use Add component to begin.";
+        list.appendChild(empty);
+        return;
+    }
+
+    components.forEach(component => addSalaryComponentRow(component));
+}
+
+function addSalaryComponentRow(component = {}) {
+    const list = document.getElementById("salaryComponentsList");
+    if (!list) return;
+
+    list.querySelector(".salary-components-empty")?.remove();
+
+    const row = document.createElement("div");
+    row.className = "form-grid salary-component-row";
+    row.style.marginBottom = "12px";
+    row.style.padding = "12px";
+    row.style.border = "1px solid var(--border-color, #ddd)";
+    row.style.borderRadius = "8px";
+
+    const nameGroup = document.createElement("div");
+    nameGroup.className = "form-group";
+    const nameLabel = document.createElement("label");
+    nameLabel.textContent = "Component name";
+    const nameInput = document.createElement("input");
+    nameInput.type = "text";
+    nameInput.maxLength = 100;
+    nameInput.placeholder = "e.g. HRA, Travel Allowance";
+    nameInput.className = "salary-component-name";
+    nameInput.value = component.name ?? "";
+    nameGroup.append(nameLabel, nameInput);
+
+    const typeGroup = document.createElement("div");
+    typeGroup.className = "form-group";
+    const typeLabel = document.createElement("label");
+    typeLabel.textContent = "Component type";
+    const typeSelect = document.createElement("select");
+    typeSelect.className = "salary-component-type";
+
+    [
+        { value: "EARNING", label: "Earning" },
+        { value: "DEDUCTION", label: "Deduction" }
+    ].forEach(item => {
+        const option = document.createElement("option");
+        option.value = item.value;
+        option.textContent = item.label;
+        typeSelect.appendChild(option);
+    });
+
+    typeSelect.value = component.componentType || "EARNING";
+    typeGroup.append(typeLabel, typeSelect);
+
+    const amountGroup = document.createElement("div");
+    amountGroup.className = "form-group";
+    const amountLabel = document.createElement("label");
+    amountLabel.textContent = "Amount (₹)";
+    const amountInput = document.createElement("input");
+    amountInput.type = "number";
+    amountInput.min = "0.01";
+    amountInput.max = "9999999999.99";
+    amountInput.step = "0.01";
+    amountInput.className = "salary-component-amount";
+    amountInput.value = component.amount ?? "";
+    amountGroup.append(amountLabel, amountInput);
+
+    const actionGroup = document.createElement("div");
+    actionGroup.className = "form-group";
+    const removeButton = document.createElement("button");
+    removeButton.type = "button";
+    removeButton.className = "btn btn-light";
+    removeButton.textContent = "Remove";
+    removeButton.addEventListener("click", () => {
+        row.remove();
+        if (!list.querySelector(".salary-component-row")) {
+            renderSalaryComponents([]);
+        }
+    });
+
+    actionGroup.appendChild(removeButton);
+    row.append(nameGroup, typeGroup, amountGroup, actionGroup);
+    list.appendChild(row);
+}
+
+function toggleSalaryMode() {
+    const mode = document.getElementById("salaryMode")?.value || "CREATE";
+    const creating = mode === "CREATE";
+
+    document.getElementById("salaryEmployeeField")?.classList.toggle("hidden", !creating);
+    document.getElementById("salaryRevisionField")?.classList.toggle("hidden", creating);
+
+    const employeeSelect = document.getElementById("salaryEmployeeSelect");
+    const revisionSelect = document.getElementById("salaryRevisionSelect");
+
+    if (employeeSelect) employeeSelect.required = creating;
+    if (revisionSelect) revisionSelect.required = !creating;
+
+    const button = document.getElementById("salarySaveButton");
+    if (button) {
+        button.textContent = creating ? "Save Salary Structure" : "Save Salary Revision";
+    }
+
+    if (creating) {
+        renderSalaryComponents([]);
+    } else {
+        prefillSalaryRevision();
+    }
+}
+
+function prefillSalaryRevision() {
+    const selectedId = document.getElementById("salaryRevisionSelect")?.value;
+    const structure = salaryStructures.find(
+        item => String(item.id) === String(selectedId)
+    );
+    const latestRevision = structure?.revisions?.[0];
+
+    if (!latestRevision) {
+        document.getElementById("salaryCalculationMethod").value = "FIXED_MONTHLY";
+        document.getElementById("salaryBaseAmount").value = "";
+        renderSalaryComponents([]);
+        return;
+    }
+
+    document.getElementById("salaryCalculationMethod").value =
+        latestRevision.calculationMethod || "FIXED_MONTHLY";
+    document.getElementById("salaryBaseAmount").value =
+        latestRevision.baseAmount ?? "";
+
+    renderSalaryComponents(latestRevision.components || []);
+
+    const message = document.getElementById("salaryFormMessage");
+    if (message) {
+        message.textContent =
+            `Loaded revision ${latestRevision.revisionNumber} and its salary components. Review or edit them before saving.`;
+    }
+}
+
+async function loadSalarySection() {
+    const employeePanel = document.getElementById("salaryEmployeePanel");
+    const adminPanel = document.getElementById("salaryAdminPanel");
+
+    if (currentUser?.role === "ADMIN") {
+        employeePanel?.classList.add("hidden");
+        adminPanel?.classList.remove("hidden");
+
+        const list = document.getElementById("salaryStructureList");
+        if (list) list.textContent = "Loading salary structures...";
+
+        try {
+            const [structures, employees] = await Promise.all([
+                api("/api/admin/salaries"),
+                api("/api/admin/employees")
+            ]);
+
+            salaryStructures = Array.isArray(structures) ? structures : [];
+
+            const activeEmployees = (Array.isArray(employees) ? employees : [])
+                .filter(employee =>
+                    employee.active &&
+                    String(employee.role || "").toUpperCase() === "EMPLOYEE"
+                );
+
+            const employeeSelect = document.getElementById("salaryEmployeeSelect");
+            if (employeeSelect) {
+                employeeSelect.innerHTML = '<option value="">Select employee</option>';
+                activeEmployees.forEach(employee => {
+                    const option = document.createElement("option");
+                    option.value = employee.id;
+                    option.textContent = `${employee.name || employee.employeeId} (${employee.employeeId})`;
+                    employeeSelect.appendChild(option);
+                });
+            }
+
+            const revisionSelect = document.getElementById("salaryRevisionSelect");
+            if (revisionSelect) {
+                revisionSelect.innerHTML = '<option value="">Select salary structure</option>';
+                salaryStructures.forEach(structure => {
+                    const option = document.createElement("option");
+                    option.value = structure.id;
+                    option.textContent = `${structure.employeeName || "Employee"} (${structure.employeeId || "—"})`;
+                    revisionSelect.appendChild(option);
+                });
+            }
+
+            if (list) {
+                list.innerHTML = salaryStructures.length
+                    ? salaryStructures.map(salaryStructureCard).join("")
+                    : "<p>No salary structures have been created yet.</p>";
+            }
+
+            toggleSalaryMode();
+        } catch (error) {
+            if (list) list.textContent = `Unable to load salary structures: ${error.message}`;
+        }
+        return;
+    }
+
+    adminPanel?.classList.add("hidden");
+    employeePanel?.classList.remove("hidden");
+
+    const details = document.getElementById("mySalaryDetails");
+    if (details) details.textContent = "Loading your salary information...";
+
+    try {
+        const structure = await api("/api/employee/salaries/me");
+        if (details) details.innerHTML = salaryStructureCard(structure);
+    } catch (error) {
+        if (details) {
+            details.textContent = error.message.includes("404")
+                ? "No salary structure has been assigned to your account yet."
+                : `Unable to load your salary information: ${error.message}`;
+        }
+    }
+}
+
+async function saveSalaryStructure(event) {
+    event.preventDefault();
+
+    const message = document.getElementById("salaryFormMessage");
+    const button = document.getElementById("salarySaveButton");
+    const creating = document.getElementById("salaryMode").value === "CREATE";
+
+    const employeeId = creating
+        ? document.getElementById("salaryEmployeeSelect").value
+        : salaryStructures.find(item =>
+            String(item.id) === document.getElementById("salaryRevisionSelect").value
+          )?.employeeDatabaseId;
+
+    const effectiveFrom = document.getElementById("salaryEffectiveFrom").value;
+    const calculationMethod = document.getElementById("salaryCalculationMethod").value;
+    const baseAmountRaw = document.getElementById("salaryBaseAmount").value;
+    const notes = document.getElementById("salaryNotes").value;
+
+    if (!employeeId || !effectiveFrom || !baseAmountRaw ||
+        !/^\d+(\.\d{1,2})?$/.test(baseAmountRaw) ||
+        !Number.isFinite(Number(baseAmountRaw)) ||
+        Number(baseAmountRaw) <= 0 ||
+        Number(baseAmountRaw) > 9999999999.99) {
+        message.textContent = "Please select an employee and enter a valid date and Basic Salary (maximum two decimal places).";
+        return;
+    }
+
+    const rows = Array.from(
+        document.querySelectorAll("#salaryComponentsList .salary-component-row")
+    );
+    const components = [];
+    const componentNames = new Set();
+
+    for (const row of rows) {
+        const name = row.querySelector(".salary-component-name").value.trim();
+        const componentType = row.querySelector(".salary-component-type").value;
+        const amountRaw = row.querySelector(".salary-component-amount").value;
+
+        if (!name || !amountRaw) {
+            message.textContent = "Complete the name and amount for every component, or remove the empty row.";
+            return;
+        }
+
+        if (name.length > 100 ||
+            !/^\d+(\.\d{1,2})?$/.test(amountRaw) ||
+            !Number.isFinite(Number(amountRaw)) ||
+            Number(amountRaw) <= 0 ||
+            Number(amountRaw) > 9999999999.99) {
+            message.textContent = `Check the name and amount for component "${name}". Amounts must be positive with at most two decimal places.`;
+            return;
+        }
+
+        const normalizedName = name.toLowerCase();
+        if (componentNames.has(normalizedName)) {
+            message.textContent = `Duplicate component name: ${name}.`;
+            return;
+        }
+        componentNames.add(normalizedName);
+
+        components.push({
+            name,
+            componentType,
+            amount: amountRaw
+        });
+    }
+
+    const payload = {
+        employeeId: Number(employeeId),
+        effectiveFrom,
+        calculationMethod,
+        baseAmount: baseAmountRaw,
+        notes,
+        components
+    };
+
+    const structureId = creating
+        ? null
+        : document.getElementById("salaryRevisionSelect").value;
+
+    if (!creating && !structureId) {
+        message.textContent = "Please select an existing salary structure.";
+        return;
+    }
+
+    button.disabled = true;
+    message.textContent = creating
+        ? "Saving salary structure..."
+        : "Saving salary revision...";
+
+    try {
+        const url = creating
+            ? "/api/admin/salaries"
+            : `/api/admin/salaries/${encodeURIComponent(structureId)}/revisions`;
+
+        await api(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+        });
+
+        document.getElementById("salaryForm").reset();
+        document.getElementById("salaryMode").value = "CREATE";
+        renderSalaryComponents([]);
+        toggleSalaryMode();
+
+        await loadSalarySection();
+
+        message.textContent = creating
+            ? "Salary structure created successfully."
+            : "Salary revision saved successfully.";
+    } catch (error) {
+        message.textContent = `Unable to save salary information: ${error.message}`;
+    } finally {
+        button.disabled = false;
+    }
+}
+
+function showSection(sectionId, element) {
 
 
 
@@ -4972,6 +5456,7 @@ function exportAdminAttendanceSummaryCSV() {
 
 
 				expenses: "Expenses",
+				salary: "Salary Management",
 
 
 

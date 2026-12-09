@@ -1,8 +1,10 @@
 package com.attendance.controller;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.server.ResponseStatusException;
@@ -26,5 +28,27 @@ public class ApiExceptionHandler {
                         "status", exception.getStatusCode().value(),
                         "message", message
                 ));
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<Map<String, Object>> handleValidationException(
+            MethodArgumentNotValidException exception) {
+
+        Map<String, String> fieldErrors = new LinkedHashMap<>();
+
+        exception.getBindingResult().getFieldErrors().forEach(error ->
+                fieldErrors.putIfAbsent(
+                        error.getField(),
+                        error.getDefaultMessage() == null
+                                ? "Invalid value."
+                                : error.getDefaultMessage()
+                )
+        );
+
+        return ResponseEntity.badRequest().body(Map.of(
+                "status", 400,
+                "message", "Please correct the invalid request fields.",
+                "errors", fieldErrors
+        ));
     }
 }
