@@ -29,6 +29,13 @@ public interface AttendanceSessionRepository
 
     List<AttendanceSession> findByCheckOutIsNull();
 
+    // Seven-day attendance selfie retention queries.
+    List<AttendanceSession>
+    findByCheckInBeforeAndCheckInSelfiePathIsNotNull(LocalDateTime cutoff);
+
+    List<AttendanceSession>
+    findByCheckOutBeforeAndCheckOutSelfiePathIsNotNull(LocalDateTime cutoff);
+
     List<AttendanceSession>
     findByCheckOutIsNullAndCheckInBefore(LocalDateTime cutoff);
 

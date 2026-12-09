@@ -9,6 +9,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Base64;
 import java.util.Optional;
+import java.util.Map;
+import java.time.LocalDateTime;
 import javax.imageio.ImageIO;
 
 import com.attendance.entity.AttendanceSession;
@@ -221,6 +223,26 @@ class AttendanceSelfieTest {
                 10L, "ADMIN001", true);
 
         assertArrayEquals(expectedImage, actualImage);
+    }
+
+    @Test
+    void dashboardShouldReportSelfieAvailabilityFromActualFiles()
+            throws Exception {
+        String existing = "123e4567-e89b-12d3-a456-426614174000.jpg";
+        String missing = "123e4567-e89b-12d3-a456-426614174001.jpg";
+        Files.write(tempDir.resolve(existing), new byte[] {1, 2, 3});
+
+        AttendanceSession session = new AttendanceSession();
+        session.setCheckIn(LocalDateTime.now());
+        session.setCheckInSelfiePath(existing);
+        session.setCheckOutSelfiePath(missing);
+
+        Map<String, Object> response = ReflectionTestUtils.invokeMethod(
+                service, "sessionResponse", session);
+
+        assertNotNull(response);
+        assertEquals(true, response.get("hasCheckInSelfie"));
+        assertEquals(false, response.get("hasCheckOutSelfie"));
     }
 
     @Test
