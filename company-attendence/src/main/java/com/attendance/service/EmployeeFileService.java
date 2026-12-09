@@ -318,6 +318,11 @@ public class EmployeeFileService {
             }
         }
 
+        if ("ADMIN".equalsIgnoreCase(employee.getRole())) {
+            return Map.of("status", "NOT_REQUIRED",
+                    "message", "Administrators can upload their own files directly; permission is not required.");
+        }
+
         var latest = permissionRequestRepository
                 .findFirstByEmployee_IdAndFileTypeAndDocumentCategoryOrderByRequestedAtDesc(
                         employee.getId(), normalizedType, normalizedCategory);
@@ -348,12 +353,16 @@ public class EmployeeFileService {
         Employee employee = getCurrentEmployee(authentication);
         validateFile(file, PHOTO_LIMIT, IMAGE_TYPES,
                 "Profile photos must be JPG, JPEG or PNG and 1 MB or smaller.");
-        EmployeeFilePermissionRequest permission = permissionRequestRepository
-                .findFirstByEmployee_IdAndFileTypeAndDocumentCategoryOrderByRequestedAtDesc(
-                        employee.getId(), "PHOTO", null)
-                .filter(request -> "APPROVED".equals(request.getStatus()))
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN,
-                        "Administrator permission is required before uploading a profile photo."));
+        boolean adminUpload = "ADMIN".equalsIgnoreCase(employee.getRole());
+        EmployeeFilePermissionRequest permission = null;
+        if (!adminUpload) {
+            permission = permissionRequestRepository
+                    .findFirstByEmployee_IdAndFileTypeAndDocumentCategoryOrderByRequestedAtDesc(
+                            employee.getId(), "PHOTO", null)
+                    .filter(request -> "APPROVED".equals(request.getStatus()))
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN,
+                            "Administrator permission is required before uploading a profile photo."));
+        }
 
         String extension = extension(file.getOriginalFilename());
         String storedName = UUID.randomUUID() + "." + extension;
@@ -366,12 +375,27 @@ public class EmployeeFileService {
         submission.setStoredFileName(storedName);
         submission.setContentType(contentType(extension));
         submission.setFileSize(file.getSize());
-        submission.setStatus("PENDING");
+        submission.setStatus(adminUpload ? "APPROVED" : "PENDING");
 
         try {
             Files.write(destination, file.getBytes(), StandardOpenOption.CREATE_NEW);
-            deleteAfterRollback(destination, "pending profile photo after transaction rollback");
+            deleteAfterRollback(destination, "new profile photo after transaction rollback");
             EmployeePhotoSubmission saved = photoSubmissionRepository.saveAndFlush(submission);
+
+            if (adminUpload) {
+                String oldPhoto = employee.getProfilePhotoFileName();
+                employee.setProfilePhotoFileName(storedName);
+                employeeRepository.saveAndFlush(employee);
+
+                if (oldPhoto != null && !oldPhoto.isBlank() && !oldPhoto.equals(storedName)) {
+                    deleteAfterCommit(safePath(photoDirectory, oldPhoto),
+                            "previous administrator profile photo after replacement");
+                }
+
+                return Map.of("id", saved.getId(), "status", saved.getStatus(),
+                        "message", "Profile photo uploaded and activated successfully.");
+            }
+
             permission.setStatus("CONSUMED");
             permissionRequestRepository.saveAndFlush(permission);
             notificationService.notifyFileWorkflowAdmins(employee, "PHOTO_SUBMISSION", saved.getId(),
@@ -737,12 +761,31 @@ public class EmployeeFileService {
         }
         validateFile(file, DOCUMENT_LIMIT, DOCUMENT_TYPES,
                 "Documents must be PDF, JPG, JPEG or PNG and 100 KB or smaller.");
-        EmployeeFilePermissionRequest permission = permissionRequestRepository
-                .findFirstByEmployee_IdAndFileTypeAndDocumentCategoryOrderByRequestedAtDesc(
-                        employee.getId(), "DOCUMENT", category)
-                .filter(request -> "APPROVED".equals(request.getStatus()))
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN,
-                        "Administrator permission is required for this document category before uploading."));
+        boolean adminUpload = "ADMIN".equalsIgnoreCase(employee.getRole());
+        EmployeeFilePermissionRequest permission = null;
+
+        if (adminUpload) {
+            EmployeeDocumentRequirement requirement = documentRequirementRepository
+                    .findByCategoryKey(category).orElseGet(() -> {
+                        EmployeeDocumentRequirement created = new EmployeeDocumentRequirement();
+                        created.setCategoryKey(category);
+                        created.setLabel(DOCUMENT_CATEGORIES.get(category));
+                        created.setRequired(Set.of("AADHAAR", "PAN", "BANK_DETAILS").contains(category));
+                        created.setActive(true);
+                        return documentRequirementRepository.save(created);
+                    });
+            if (!requirement.isActive()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "This document category is not currently available.");
+            }
+        } else {
+            permission = permissionRequestRepository
+                    .findFirstByEmployee_IdAndFileTypeAndDocumentCategoryOrderByRequestedAtDesc(
+                            employee.getId(), "DOCUMENT", category)
+                    .filter(request -> "APPROVED".equals(request.getStatus()))
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN,
+                            "Administrator permission is required for this document category before uploading."));
+        }
 
         String extension = extension(file.getOriginalFilename());
         String storedName = UUID.randomUUID() + "." + extension;
@@ -757,12 +800,17 @@ public class EmployeeFileService {
         document.setFileSize(file.getSize());
         document.setUploadedAt(LocalDateTime.now());
         document.setDocumentCategory(category);
-        document.setVerificationStatus("PENDING");
+        document.setVerificationStatus(adminUpload ? "APPROVED" : "PENDING");
 
         try {
             Files.write(destination, file.getBytes(), StandardOpenOption.CREATE_NEW);
             deleteAfterRollback(destination, "new employee document after transaction rollback");
             EmployeeDocument saved = documentRepository.saveAndFlush(document);
+
+            if (adminUpload) {
+                return documentMetadata(saved);
+            }
+
             permission.setStatus("CONSUMED");
             permissionRequestRepository.saveAndFlush(permission);
             notificationService.notifyFileWorkflowAdmins(employee, "DOCUMENT_SUBMISSION", saved.getId(),

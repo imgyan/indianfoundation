@@ -484,7 +484,7 @@ leave requests, expense claims, and workforce records efficiently.<br><br>
                                 Checking photo upload permission...
                             </div>
                             <div class="form-actions">
-                                <button type="button" class="btn" onclick="requestPhotoPermission()">
+                                <button type="button" class="btn" id="myPhotoPermissionRequestButton" onclick="requestPhotoPermission()">
                                     Request Photo Upload Permission
                                 </button>
                                 <button type="button" class="btn btn-danger" id="deleteMyPhotoButton"
@@ -510,7 +510,7 @@ leave requests, expense claims, and workforce records efficiently.<br><br>
 
                 <div class="dashboard-card employee-files-card">
                     <h3>My Documents</h3>
-                    <p class="employee-file-help">PDF, JPG, JPEG or PNG. Maximum file size: 100 KB. Admin permission and verification are required.</p>
+                    <p class="employee-file-help" id="myDocumentHelpText">PDF, JPG, JPEG or PNG. Maximum file size: 100 KB. Admin permission and verification are required.</p>
                     <div id="myDocumentChecklist" class="employee-document-checklist">
                         Loading document checklist...
                     </div>
@@ -521,7 +521,7 @@ leave requests, expense claims, and workforce records efficiently.<br><br>
                         </select>
                     </div>
                     <div class="form-actions">
-                        <button type="button" class="btn" onclick="requestDocumentPermission()">
+                        <button type="button" class="btn" id="myDocumentPermissionRequestButton" onclick="requestDocumentPermission()">
                             Request Upload Permission
                         </button>
                     </div>
@@ -3103,7 +3103,8 @@ function exportAdminAttendanceSummaryCSV() {
                     const message = document.getElementById("myPhotoMessage");
                     const file = input.files && input.files[0];
 
-                    if (!window.employeeFileWorkflowState?.photoPermission) {
+                    const workflowState = window.employeeFileWorkflowState;
+                    if (!workflowState?.isAdmin && !workflowState?.photoPermission) {
                         message.textContent = "Please obtain administrator permission before uploading a photo.";
                         return;
                     }
@@ -3128,13 +3129,20 @@ function exportAdminAttendanceSummaryCSV() {
                         const result = await api("/api/profile/me/photo", {
                             method: "POST", body: formData
                         });
-                        message.textContent = result?.message || "Photo submitted. It will become active after administrator verification.";
+                        message.textContent = result?.message || (
+                            workflowState.isAdmin
+                                ? "Profile photo uploaded and activated successfully."
+                                : "Photo submitted. It will become active after administrator verification."
+                        );
                         input.value = "";
                         await loadEmployeeFileWorkflow();
                     } catch (error) {
                         message.textContent = error.message || "Unable to submit photo.";
                     } finally {
-                        if (button) button.disabled = !window.employeeFileWorkflowState?.photoPermission;
+                        if (button) {
+                            const state = window.employeeFileWorkflowState;
+                            button.disabled = !(state?.isAdmin || state?.photoPermission);
+                        }
                     }
                 }
 
@@ -3161,6 +3169,7 @@ function exportAdminAttendanceSummaryCSV() {
                 }
 
                 window.employeeFileWorkflowState = {
+                    isAdmin: false,
                     photoPermission: false,
                     documentPermissions: {}
                 };
@@ -3235,21 +3244,34 @@ function exportAdminAttendanceSummaryCSV() {
                             }
                         });
 
+                        state.isAdmin = window.currentUserRole === "ADMIN";
+
                         const photoRequest = (Array.isArray(requests) ? requests : [])
                             .find(item => item.fileType === "PHOTO");
-                        state.photoPermission = photoRequest?.status === "APPROVED";
+                        state.photoPermission = state.isAdmin || photoRequest?.status === "APPROVED";
 
                         const photoStatus = document.getElementById("myPhotoPermissionStatus");
+                        const photoPermissionButton = document.getElementById("myPhotoPermissionRequestButton");
                         if (photoStatus) {
-                            photoStatus.textContent = photoRequest
-                                ? "Photo permission: " + employeeFileStatusLabel(photoRequest.status)
-                                    + (photoRequest.adminRemarks ? " — " + photoRequest.adminRemarks : "")
-                                : "Photo upload permission has not been requested.";
+                            photoStatus.textContent = state.isAdmin
+                                ? "Admin profile photo uploads are activated immediately."
+                                : photoRequest
+                                    ? "Photo permission: " + employeeFileStatusLabel(photoRequest.status)
+                                        + (photoRequest.adminRemarks ? " — " + photoRequest.adminRemarks : "")
+                                    : "Photo upload permission has not been requested.";
+                        }
+                        if (photoPermissionButton) {
+                            photoPermissionButton.classList.toggle("hidden", state.isAdmin);
                         }
                         const photoInput = document.getElementById("myPhotoFile");
                         const photoButton = document.getElementById("uploadMyPhotoButton");
                         if (photoInput) photoInput.disabled = !state.photoPermission;
-                        if (photoButton) photoButton.disabled = !state.photoPermission;
+                        if (photoButton) {
+                            photoButton.disabled = !state.photoPermission;
+                            photoButton.textContent = state.isAdmin
+                                ? "Upload Profile Photo"
+                                : "Submit Photo for Verification";
+                        }
 
                         const photoHistory = document.getElementById("myPhotoSubmissionHistory");
                         if (photoHistory) {
@@ -3275,16 +3297,48 @@ function exportAdminAttendanceSummaryCSV() {
                         }
 
                         state.documentPermissions = {};
-                        (Array.isArray(requests) ? requests : [])
-                            .filter(item => item.fileType === "DOCUMENT")
-                            .forEach(item => {
-                                if (!state.documentPermissions[item.documentCategory]) {
-                                    state.documentPermissions[item.documentCategory] = item.status === "APPROVED";
-                                }
-                            });
+                        if (state.isAdmin) {
+                            (Array.isArray(requirements) ? requirements : [])
+                                .filter(item => item.active !== false)
+                                .forEach(item => {
+                                    state.documentPermissions[item.category] = true;
+                                });
+                        } else {
+                            (Array.isArray(requests) ? requests : [])
+                                .filter(item => item.fileType === "DOCUMENT")
+                                .forEach(item => {
+                                    if (!state.documentPermissions[item.documentCategory]) {
+                                        state.documentPermissions[item.documentCategory] =
+                                            item.status === "APPROVED";
+                                    }
+                                });
+                        }
+
+                        const documentPermissionButton =
+                            document.getElementById("myDocumentPermissionRequestButton");
+                        const permissionHistoryElement =
+                            document.getElementById("myDocumentPermissionHistory");
+                        if (documentPermissionButton) {
+                            documentPermissionButton.classList.toggle("hidden", state.isAdmin);
+                        }
+                        if (permissionHistoryElement && state.isAdmin) {
+                            permissionHistoryElement.classList.add("hidden");
+                            permissionHistoryElement.innerHTML = "";
+                        } else if (permissionHistoryElement) {
+                            permissionHistoryElement.classList.remove("hidden");
+                        }
+
+                        const documentHelpText = document.getElementById("myDocumentHelpText");
+                        if (documentHelpText) {
+                            documentHelpText.textContent = state.isAdmin
+                                ? "PDF, JPG, JPEG or PNG. Maximum file size: 100 KB. Your own admin uploads are approved immediately."
+                                : "PDF, JPG, JPEG or PNG. Maximum file size: 100 KB. Admin permission and verification are required.";
+                        }
 
                         const selectedCategory = categorySelect?.value || "";
-                        const documentAllowed = !!state.documentPermissions[selectedCategory];
+                        const documentAllowed = state.isAdmin
+                            ? !!selectedCategory && !!state.documentPermissions[selectedCategory]
+                            : !!state.documentPermissions[selectedCategory];
                         const documentInput = document.getElementById("myDocumentFile");
                         const documentButton = document.getElementById("uploadMyDocumentButton");
                         if (documentInput) documentInput.disabled = !documentAllowed;
@@ -3311,7 +3365,7 @@ function exportAdminAttendanceSummaryCSV() {
                         }
 
                         const permissionHistory = document.getElementById("myDocumentPermissionHistory");
-                        if (permissionHistory) {
+                        if (permissionHistory && !state.isAdmin) {
                             const documentRequests = (Array.isArray(requests) ? requests : [])
                                 .filter(item => item.fileType === "DOCUMENT");
                             permissionHistory.innerHTML = documentRequests.length
@@ -3390,7 +3444,9 @@ function exportAdminAttendanceSummaryCSV() {
                     const message = document.getElementById("myDocumentMessage");
                     const file = input.files && input.files[0];
 
-                    if (!category || !window.employeeFileWorkflowState?.documentPermissions?.[category]) {
+                    const workflowState = window.employeeFileWorkflowState;
+                    if (!category || (!workflowState?.isAdmin &&
+                        !workflowState?.documentPermissions?.[category])) {
                         message.textContent = "Please request and receive administrator permission for this category first.";
                         return;
                     }
@@ -3415,13 +3471,20 @@ function exportAdminAttendanceSummaryCSV() {
                         const result = await api("/api/profile/me/documents?category=" + encodeURIComponent(category), {
                             method: "POST", body: formData
                         });
-                        message.textContent = result?.message || "Document submitted for administrator verification.";
+                        message.textContent = result?.message || (
+                            workflowState.isAdmin
+                                ? "Document uploaded and verified successfully."
+                                : "Document submitted for administrator verification."
+                        );
                         input.value = "";
                         await loadMyDocuments();
                     } catch (error) {
                         message.textContent = error.message || "Unable to submit document.";
                     } finally {
-                        if (button) button.disabled = !window.employeeFileWorkflowState?.documentPermissions?.[category];
+                        if (button) {
+                            const state = window.employeeFileWorkflowState;
+                            button.disabled = !(state?.isAdmin || state?.documentPermissions?.[category]);
+                        }
                     }
                 }
 
@@ -3429,7 +3492,8 @@ function exportAdminAttendanceSummaryCSV() {
                 document.addEventListener("change", event => {
                     if (event.target?.id !== "myDocumentCategory") return;
                     const category = event.target.value;
-                    const allowed = !!window.employeeFileWorkflowState?.documentPermissions?.[category];
+                    const state = window.employeeFileWorkflowState;
+                    const allowed = !!category && (!!state?.isAdmin || !!state?.documentPermissions?.[category]);
                     const input = document.getElementById("myDocumentFile");
                     const button = document.getElementById("uploadMyDocumentButton");
                     if (input) input.disabled = !allowed;
@@ -4369,7 +4433,12 @@ function exportAdminAttendanceSummaryCSV() {
 
 
 
-				if (user.role === "ADMIN") {
+				window.currentUserRole = user.role;
+                                if (window.employeeFileWorkflowState) {
+                                    window.employeeFileWorkflowState.isAdmin = user.role === "ADMIN";
+                                }
+
+                                if (user.role === "ADMIN") {
 
 
 
