@@ -86,11 +86,12 @@ public class AttendanceSalaryEvaluationService {
                         fromDate, toDate)
                 .forEach(holiday -> holidays.add(holiday.getHolidayDate()));
 
+        LocalDateTime rangeStart = fromDate.atStartOfDay();
+        LocalDateTime rangeEnd = toDate.plusDays(1).atStartOfDay();
+
         List<AttendanceSession> sessions =
-                attendanceRepository
-                        .findByCheckInGreaterThanEqualAndCheckInLessThanOrderByCheckInAsc(
-                                fromDate.atStartOfDay(),
-                                toDate.plusDays(1).atStartOfDay());
+                attendanceRepository.findSessionsOverlappingRange(
+                        rangeStart, rangeEnd);
 
         Map<String, DayAccumulator> days = new LinkedHashMap<>();
 
@@ -100,49 +101,71 @@ public class AttendanceSalaryEvaluationService {
                 continue;
             }
 
-            LocalDate date = session.getCheckIn().toLocalDate();
-            if (date.isBefore(fromDate) || date.isAfter(toDate)) {
-                continue;
-            }
-
             String employeeId = resolveEmployeeId(session);
-            String key = employeeId + "|" + date;
-
-            DayAccumulator day = days.computeIfAbsent(
-                    key,
-                    ignored -> new DayAccumulator(
-                            employeeId,
-                            resolveEmployeeName(session),
-                            date));
-
-            day.sessionCount++;
+            String employeeName = resolveEmployeeName(session);
+            LocalDate checkInDate = session.getCheckIn().toLocalDate();
 
             if (session.getCheckOut() == null) {
-                day.openSessionCount++;
+                LocalDate openStartDate =
+                        checkInDate.isBefore(fromDate) ? fromDate : checkInDate;
+
+                for (LocalDate openDate = openStartDate;
+                        !openDate.isAfter(toDate);
+                        openDate = openDate.plusDays(1)) {
+                    DayAccumulator day = getOrCreateDay(
+                            days, employeeId, employeeName, openDate);
+                    day.sessionCount++;
+                    day.openSessionCount++;
+                }
                 continue;
             }
 
-            if ("AUTOMATIC".equalsIgnoreCase(session.getCheckOutType())) {
-                day.automaticCheckoutPresent = true;
-            }
+            boolean automaticCheckout =
+                    "AUTOMATIC".equalsIgnoreCase(session.getCheckOutType());
 
-            LocalDateTime start = session.getCheckIn();
-            LocalDateTime end = session.getCheckOut();
+            LocalDateTime startTime = session.getCheckIn();
+            LocalDateTime endTime = session.getCheckOut();
 
-            if (!end.isAfter(start)) {
-                day.invalidSessionCount++;
+            if (!endTime.isAfter(startTime)) {
+                if (!checkInDate.isBefore(fromDate)
+                        && !checkInDate.isAfter(toDate)) {
+                    DayAccumulator day = getOrCreateDay(
+                            days, employeeId, employeeName, checkInDate);
+                    day.sessionCount++;
+                    day.invalidSessionCount++;
+                    day.automaticCheckoutPresent |= automaticCheckout;
+                }
                 continue;
             }
 
-            LocalDateTime dayEnd = date.plusDays(1).atStartOfDay();
-            if (end.isAfter(dayEnd)) {
-                end = dayEnd;
+            LocalDateTime clippedStart =
+                    startTime.isBefore(rangeStart) ? rangeStart : startTime;
+            LocalDateTime clippedEnd =
+                    endTime.isAfter(rangeEnd) ? rangeEnd : endTime;
+
+            if (!clippedEnd.isAfter(clippedStart)) {
+                continue;
             }
 
-            if (end.isAfter(start)) {
-                day.intervals.add(new TimeInterval(start, end));
-            } else {
-                day.invalidSessionCount++;
+            LocalDateTime segmentStart = clippedStart;
+
+            while (segmentStart.isBefore(clippedEnd)) {
+                LocalDate segmentDate = segmentStart.toLocalDate();
+                LocalDateTime midnight = segmentDate.plusDays(1).atStartOfDay();
+                LocalDateTime segmentEnd =
+                        clippedEnd.isBefore(midnight) ? clippedEnd : midnight;
+
+                DayAccumulator day = getOrCreateDay(
+                        days, employeeId, employeeName, segmentDate);
+
+                day.sessionCount++;
+                day.intervals.add(new TimeInterval(segmentStart, segmentEnd));
+
+                if (automaticCheckout) {
+                    day.automaticCheckoutPresent = true;
+                }
+
+                segmentStart = segmentEnd;
             }
         }
 
@@ -200,8 +223,9 @@ public class AttendanceSalaryEvaluationService {
             }
 
             boolean reviewRequired =
-                    automaticCheckoutRequiresReview
-                    && day.automaticCheckoutPresent;
+                    day.openSessionCount > 0
+                    || (automaticCheckoutRequiresReview
+                            && day.automaticCheckoutPresent);
 
             if (reviewRequired) {
                 status = "REVIEW_REQUIRED";
@@ -228,6 +252,17 @@ public class AttendanceSalaryEvaluationService {
                         Comparator.nullsLast(String::compareTo)));
 
         return result;
+    }
+
+    private DayAccumulator getOrCreateDay(
+            Map<String, DayAccumulator> days,
+            String employeeId,
+            String employeeName,
+            LocalDate date) {
+        String key = employeeId + "|" + date;
+        return days.computeIfAbsent(
+                key,
+                ignored -> new DayAccumulator(employeeId, employeeName, date));
     }
 
     private Set<DayOfWeek> loadWeeklyOffDays() {

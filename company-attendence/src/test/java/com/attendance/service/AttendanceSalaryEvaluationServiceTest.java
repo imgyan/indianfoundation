@@ -55,7 +55,7 @@ class AttendanceSalaryEvaluationServiceTest {
 
     @Test
     void exactlyFourHoursShouldBeHalfDay() {
-        when(attendanceRepository.findByCheckInGreaterThanEqualAndCheckInLessThanOrderByCheckInAsc(
+        when(attendanceRepository.findSessionsOverlappingRange(
                 date.atStartOfDay(), date.plusDays(1).atStartOfDay()))
                 .thenReturn(List.of(session(9, 0, 13, 0, "MANUAL")));
 
@@ -69,7 +69,7 @@ class AttendanceSalaryEvaluationServiceTest {
 
     @Test
     void exactlyEightHoursShouldBeFullDay() {
-        when(attendanceRepository.findByCheckInGreaterThanEqualAndCheckInLessThanOrderByCheckInAsc(
+        when(attendanceRepository.findSessionsOverlappingRange(
                 date.atStartOfDay(), date.plusDays(1).atStartOfDay()))
                 .thenReturn(List.of(session(9, 0, 17, 0, "MANUAL")));
 
@@ -82,7 +82,7 @@ class AttendanceSalaryEvaluationServiceTest {
 
     @Test
     void multipleSessionsOnSameDateShouldBeAggregated() {
-        when(attendanceRepository.findByCheckInGreaterThanEqualAndCheckInLessThanOrderByCheckInAsc(
+        when(attendanceRepository.findSessionsOverlappingRange(
                 date.atStartOfDay(), date.plusDays(1).atStartOfDay()))
                 .thenReturn(List.of(
                         session(9, 0, 12, 0, "MANUAL"),
@@ -98,7 +98,7 @@ class AttendanceSalaryEvaluationServiceTest {
 
     @Test
     void automaticCheckoutShouldRequireReviewWhenPolicyEnablesIt() {
-        when(attendanceRepository.findByCheckInGreaterThanEqualAndCheckInLessThanOrderByCheckInAsc(
+        when(attendanceRepository.findSessionsOverlappingRange(
                 date.atStartOfDay(), date.plusDays(1).atStartOfDay()))
                 .thenReturn(List.of(session(9, 0, 17, 0, "AUTOMATIC")));
 
@@ -116,7 +116,7 @@ class AttendanceSalaryEvaluationServiceTest {
         AttendanceSession open = session(9, 0, null, null, "MANUAL");
         AttendanceSession zeroDuration = session(10, 0, 10, 0, "MANUAL");
 
-        when(attendanceRepository.findByCheckInGreaterThanEqualAndCheckInLessThanOrderByCheckInAsc(
+        when(attendanceRepository.findSessionsOverlappingRange(
                 date.atStartOfDay(), date.plusDays(1).atStartOfDay()))
                 .thenReturn(List.of(open, zeroDuration));
 
@@ -126,7 +126,8 @@ class AttendanceSalaryEvaluationServiceTest {
         assertEquals(0, result.totalMinutes());
         assertEquals(1, result.openSessionCount());
         assertEquals(1, result.invalidSessionCount());
-        assertEquals("ABSENT", result.attendanceStatus());
+        assertTrue(result.requiresAdminReview());
+        assertEquals("REVIEW_REQUIRED", result.attendanceStatus());
     }
 
     @Test
@@ -135,7 +136,7 @@ class AttendanceSalaryEvaluationServiceTest {
         policy.setAutomaticCheckoutRequiresReview(false);
 
         when(policyRepository.findById(1L)).thenReturn(Optional.of(policy));
-        when(attendanceRepository.findByCheckInGreaterThanEqualAndCheckInLessThanOrderByCheckInAsc(
+        when(attendanceRepository.findSessionsOverlappingRange(
                 date.atStartOfDay(), date.plusDays(1).atStartOfDay()))
                 .thenReturn(List.of(session(9, 0, 17, 0, "AUTOMATIC")));
 
@@ -152,7 +153,7 @@ class AttendanceSalaryEvaluationServiceTest {
         Employee employee = employee();
         when(employeeRepository.findByActiveTrue()).thenReturn(List.of(employee));
 
-        when(attendanceRepository.findByCheckInGreaterThanEqualAndCheckInLessThanOrderByCheckInAsc(
+        when(attendanceRepository.findSessionsOverlappingRange(
                 date.atStartOfDay(), date.plusDays(1).atStartOfDay()))
                 .thenReturn(List.of());
 
@@ -176,7 +177,7 @@ class AttendanceSalaryEvaluationServiceTest {
         adminSession.setEmployee(admin);
         adminSession.setEmployeeIdSnapshot("ADMIN100");
 
-        when(attendanceRepository.findByCheckInGreaterThanEqualAndCheckInLessThanOrderByCheckInAsc(
+        when(attendanceRepository.findSessionsOverlappingRange(
                 date.atStartOfDay(), date.plusDays(1).atStartOfDay()))
                 .thenReturn(List.of(adminSession));
 
@@ -192,7 +193,7 @@ class AttendanceSalaryEvaluationServiceTest {
         settings.setWeeklyOffDays(date.getDayOfWeek().name());
         when(calendarRepository.findById(1L)).thenReturn(Optional.of(settings));
 
-        when(attendanceRepository.findByCheckInGreaterThanEqualAndCheckInLessThanOrderByCheckInAsc(
+        when(attendanceRepository.findSessionsOverlappingRange(
                 date.atStartOfDay(), date.plusDays(1).atStartOfDay()))
                 .thenReturn(List.of());
 
@@ -211,7 +212,7 @@ class AttendanceSalaryEvaluationServiceTest {
         when(holidayRepository.findByHolidayDateBetweenAndActiveTrueOrderByHolidayDateAsc(
                 date, date)).thenReturn(List.of(holiday));
 
-        when(attendanceRepository.findByCheckInGreaterThanEqualAndCheckInLessThanOrderByCheckInAsc(
+        when(attendanceRepository.findSessionsOverlappingRange(
                 date.atStartOfDay(), date.plusDays(1).atStartOfDay()))
                 .thenReturn(List.of());
 
@@ -220,7 +221,7 @@ class AttendanceSalaryEvaluationServiceTest {
 
     @Test
     void overlappingSessionsShouldNotDoubleCountMinutes() {
-        when(attendanceRepository.findByCheckInGreaterThanEqualAndCheckInLessThanOrderByCheckInAsc(
+        when(attendanceRepository.findSessionsOverlappingRange(
                 date.atStartOfDay(), date.plusDays(1).atStartOfDay()))
                 .thenReturn(List.of(
                         session(9, 0, 13, 0, "MANUAL"),
@@ -232,6 +233,66 @@ class AttendanceSalaryEvaluationServiceTest {
         assertEquals(480, result.totalMinutes());
         assertEquals(2, result.sessionCount());
         assertEquals("FULL_DAY", result.attendanceStatus());
+    }
+
+    @Test
+    void overnightSessionShouldSplitMinutesAcrossCalendarDates() {
+        AttendanceSession overnight = session(22, 0, 2, 0, "MANUAL");
+        overnight.setCheckOut(date.plusDays(1).atTime(2, 0));
+
+        when(holidayRepository.findByHolidayDateBetweenAndActiveTrueOrderByHolidayDateAsc(
+                date, date.plusDays(1))).thenReturn(List.of());
+        when(attendanceRepository.findSessionsOverlappingRange(
+                date.atStartOfDay(), date.plusDays(2).atStartOfDay()))
+                .thenReturn(List.of(overnight));
+
+        List<AttendanceDayEvaluationResponse> results =
+                service.evaluate(date, date.plusDays(1));
+
+        assertEquals(2, results.size());
+        assertEquals(date, results.get(0).attendanceDate());
+        assertEquals(120, results.get(0).totalMinutes());
+        assertEquals(date.plusDays(1), results.get(1).attendanceDate());
+        assertEquals(120, results.get(1).totalMinutes());
+    }
+
+    @Test
+    void sessionStartingBeforeRequestedRangeShouldCountOnlyOverlappingMinutes() {
+        AttendanceSession previousDay = session(22, 0, 2, 0, "MANUAL");
+        previousDay.setCheckIn(date.minusDays(1).atTime(22, 0));
+        previousDay.setCheckOut(date.atTime(2, 0));
+
+        when(attendanceRepository.findSessionsOverlappingRange(
+                date.atStartOfDay(), date.plusDays(1).atStartOfDay()))
+                .thenReturn(List.of(previousDay));
+
+        List<AttendanceDayEvaluationResponse> results =
+                service.evaluate(date, date);
+
+        assertEquals(1, results.size());
+        assertEquals(date, results.get(0).attendanceDate());
+        assertEquals(120, results.get(0).totalMinutes());
+        assertEquals(1, results.get(0).sessionCount());
+    }
+
+    @Test
+    void openSessionStartingBeforeRequestedRangeShouldRequireReview() {
+        AttendanceSession open = session(22, 0, null, null, "MANUAL");
+        open.setCheckIn(date.minusDays(1).atTime(22, 0));
+
+        when(attendanceRepository.findSessionsOverlappingRange(
+                date.atStartOfDay(), date.plusDays(1).atStartOfDay()))
+                .thenReturn(List.of(open));
+
+        List<AttendanceDayEvaluationResponse> results =
+                service.evaluate(date, date);
+
+        assertEquals(1, results.size());
+        assertEquals(date, results.get(0).attendanceDate());
+        assertEquals(0, results.get(0).totalMinutes());
+        assertEquals(1, results.get(0).openSessionCount());
+        assertTrue(results.get(0).requiresAdminReview());
+        assertEquals("REVIEW_REQUIRED", results.get(0).attendanceStatus());
     }
 
     private Employee employee() {

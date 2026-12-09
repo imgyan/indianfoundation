@@ -24,6 +24,11 @@ public interface AttendanceSessionRepository
             LocalDateTime start,
             LocalDateTime end);
 
+    @Query("select s from AttendanceSession s where s.checkIn < :end and (s.checkOut is null or s.checkOut > :start) order by s.checkIn asc")
+    List<AttendanceSession> findSessionsOverlappingRange(
+            @Param("start") LocalDateTime start,
+            @Param("end") LocalDateTime end);
+
     @Query("select s from AttendanceSession s where s.employee.id = :employeeId order by s.checkIn desc")
     List<AttendanceSession> findByEmployeeIdOrderByCheckInDesc(@Param("employeeId") Long employeeId);
 
