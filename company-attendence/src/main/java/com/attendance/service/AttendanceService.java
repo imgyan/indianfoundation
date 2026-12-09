@@ -12,6 +12,7 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.Base64;
 import java.util.UUID;
@@ -825,6 +826,25 @@ public class AttendanceService {
         return "Unknown";
     }
 
+    private boolean selfieFileExists(String filename) {
+        if (filename == null
+                || !filename.matches(
+                        "(?i)^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.jpg$")) {
+            return false;
+        }
+
+        try {
+            Path directory =
+                    Path.of(selfieDirectory).toAbsolutePath().normalize();
+            Path file = directory.resolve(filename).normalize();
+
+            return directory.equals(file.getParent())
+                    && Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS);
+        } catch (RuntimeException exception) {
+            return false;
+        }
+    }
+
     private Map<String, Object> sessionResponse(
             AttendanceSession session) {
 
@@ -848,9 +868,9 @@ public class AttendanceService {
         response.put("checkInLongitude", session.getCheckInLongitude());
         response.put("checkInAccuracy", session.getCheckInAccuracy());
         response.put("hasCheckInSelfie",
-                session.getCheckInSelfiePath() != null && !session.getCheckInSelfiePath().isBlank());
+                selfieFileExists(session.getCheckInSelfiePath()));
         response.put("hasCheckOutSelfie",
-                session.getCheckOutSelfiePath() != null && !session.getCheckOutSelfiePath().isBlank());
+                selfieFileExists(session.getCheckOutSelfiePath()));
         response.put("checkInLocationLabel", locationLabel(session.getCheckInLatitude(), session.getCheckInLongitude(), session.getCheckInIp()));
         response.put("checkOutIp", safe(session.getCheckOutIp()));
         response.put("checkOutUserAgent", safe(session.getCheckOutUserAgent()));
