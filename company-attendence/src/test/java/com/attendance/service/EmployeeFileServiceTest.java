@@ -7,6 +7,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.UUID;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -15,6 +16,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.core.env.Environment;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -28,6 +30,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import com.attendance.entity.Employee;
 import com.attendance.entity.EmployeeDocument;
 import com.attendance.repository.EmployeeDocumentRepository;
+import com.attendance.repository.EmployeePhotoSubmissionRepository;
 import com.attendance.repository.EmployeeRepository;
 
 @SpringBootTest
@@ -64,6 +67,9 @@ class EmployeeFileServiceTest {
     private EmployeeDocumentRepository documentRepository;
 
     @Autowired
+    private EmployeePhotoSubmissionRepository photoSubmissionRepository;
+
+    @Autowired
     private PlatformTransactionManager transactionManager;
 
     private TransactionTemplate transactions;
@@ -80,6 +86,22 @@ class EmployeeFileServiceTest {
 
         Files.createDirectories(photoDirectory);
         Files.createDirectories(documentDirectory);
+
+        clearTestDirectory(photoDirectory);
+        clearTestDirectory(documentDirectory);
+    }
+
+    private void clearTestDirectory(Path directory) throws IOException {
+        try (var entries = Files.list(directory)) {
+            for (Path entry : entries.toList()) {
+                if (Files.isRegularFile(entry)) {
+                    Files.deleteIfExists(entry);
+                } else {
+                    throw new IOException(
+                            "Unexpected directory in test upload storage: " + entry);
+                }
+            }
+        }
     }
 
     private Employee createEmployee() {
@@ -94,6 +116,76 @@ class EmployeeFileServiceTest {
         employee.setActive(true);
 
         return employeeRepository.saveAndFlush(employee);
+    }
+
+    private Employee createAdministrator() {
+        Employee admin = createEmployee();
+        admin.setRole("ADMIN");
+        return employeeRepository.saveAndFlush(admin);
+    }
+
+    private UsernamePasswordAuthenticationToken authenticationFor(Employee employee) {
+        return UsernamePasswordAuthenticationToken.authenticated(
+                employee.getEmployeeId(), "test-password", List.of());
+    }
+
+    @Test
+    void administratorCanUploadOwnPhotoDirectlyAndItIsActivated() throws IOException {
+        Employee admin = createAdministrator();
+
+        var result = employeeFileService.uploadMyPhoto(
+                authenticationFor(admin),
+                new MockMultipartFile("file", "admin-photo.png", "image/png", PNG_HEADER));
+
+        assertEquals("APPROVED", result.get("status"));
+
+        Employee savedAdmin = employeeRepository.findById(admin.getId()).orElseThrow();
+        assertNotNull(savedAdmin.getProfilePhotoFileName());
+
+        var submissions = photoSubmissionRepository
+                .findByEmployee_IdOrderByUploadedAtDesc(admin.getId());
+
+        assertEquals(1, submissions.size());
+        assertEquals("APPROVED", submissions.get(0).getStatus());
+        assertNull(submissions.get(0).getReviewedBy(),
+                "Direct admin upload must not invent an admin reviewer");
+        assertNull(submissions.get(0).getReviewedAt(),
+                "Direct admin upload must not invent a review timestamp");
+        assertTrue(Files.exists(photoDirectory.resolve(savedAdmin.getProfilePhotoFileName())));
+    }
+
+    @Test
+    void administratorCanUploadOwnDocumentDirectlyAndItIsApproved() throws IOException {
+        Employee admin = createAdministrator();
+
+        employeeFileService.uploadMyDocument(
+                authenticationFor(admin),
+                "AADHAAR",
+                new MockMultipartFile("file", "admin-identity.pdf",
+                        "application/pdf", PDF_HEADER));
+
+        var documents = documentRepository
+                .findByEmployee_IdOrderByUploadedAtDesc(admin.getId());
+
+        assertEquals(1, documents.size());
+        assertEquals("AADHAAR", documents.get(0).getDocumentCategory());
+        assertEquals("APPROVED", documents.get(0).getVerificationStatus());
+        assertTrue(Files.exists(documentDirectory.resolve(
+                documents.get(0).getStoredFileName())));
+    }
+
+    @Test
+    void administratorDoesNotNeedPermissionRequestForOwnFiles() {
+        Employee admin = createAdministrator();
+
+        var photoResult = employeeFileService.requestUploadPermission(
+                authenticationFor(admin), "PHOTO", null);
+
+        var documentResult = employeeFileService.requestUploadPermission(
+                authenticationFor(admin), "DOCUMENT", "AADHAAR");
+
+        assertEquals("NOT_REQUIRED", photoResult.get("status"));
+        assertEquals("NOT_REQUIRED", documentResult.get("status"));
     }
 
     @Test
