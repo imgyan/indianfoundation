@@ -699,11 +699,11 @@ leave requests, expense claims, and workforce records efficiently.<br><br>
                         </div>
                     </div>
                 </div>
-                <div class="panel">
+                <div class="panel" id="todayAttendanceSessionsPanel">
                     <div class="panel-head"><h3>Today's Attendance Sessions</h3></div>
                     <div class="table-wrap"><table><thead><tr><th>Check In</th><th>Check Out</th><th>Duration</th><th>Closure</th><th>Status</th></tr></thead><tbody id="todayAttendanceTable"><tr><td colspan="5" class="empty">Loading...</td></tr></tbody></table></div>
                 </div>
-                <div class="panel">
+                <div class="panel" id="attendanceHistoryPanel">
                     <div class="panel-head"><h3>Attendance History</h3></div>
                     <div class="form-grid"><div><label>From Date</label><input type="date" id="historyFrom"></div><div><label>To Date</label><input type="date" id="historyTo"></div></div>
                     <button class="btn" style="margin-top:12px" onclick="loadAttendanceHistory()">Search History</button>
@@ -4434,6 +4434,8 @@ function exportAdminAttendanceSummaryCSV() {
 
 
 						.classList.remove("hidden");
+                        document.getElementById("todayAttendanceSessionsPanel").classList.add("hidden");
+                        document.getElementById("attendanceHistoryPanel").classList.add("hidden");
 
 
 
