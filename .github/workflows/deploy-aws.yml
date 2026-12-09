@@ -11,7 +11,7 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Checkout repository
@@ -26,7 +26,7 @@ jobs:
 
       - name: Run Maven tests
         working-directory: ./company-attendence
-        run: ./mvnw -B test
+        run: mvn -B test
 
   build:
     if: github.event_name != 'pull_request'

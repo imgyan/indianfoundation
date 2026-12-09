@@ -876,6 +876,96 @@ leave requests, expense claims, and workforce records efficiently.<br><br>
                         </form>
                     </div>
 
+
+                    <div class="dashboard-card" id="salaryPolicySettingsPanel">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+                            <div>
+                                <h3>Salary Policy Settings</h3>
+                                <p class="text-muted">Configure the company calendar, paid leave and attendance rules used for future payroll calculations.</p>
+                            </div>
+                            <button type="button" class="btn btn-light" onclick="loadSalaryPolicySettings()">Refresh policies</button>
+                        </div>
+
+                        <div style="margin-top:20px">
+                            <h4>1. Company Working Calendar</h4>
+                            <p class="text-muted">Select the regular weekly days off. No weekly off is assumed until configured.</p>
+                            <div id="salaryWeeklyOffDays" style="display:flex;gap:12px;flex-wrap:wrap;margin:12px 0">
+                                <p>Loading weekly off settings...</p>
+                            </div>
+                            <button type="button" class="btn" onclick="saveSalaryCalendarSettings()">Save Weekly Off Days</button>
+                            <p id="salaryCalendarMessage" role="status" aria-live="polite"></p>
+                        </div>
+
+                        <hr style="margin:22px 0;opacity:.25">
+
+                        <div>
+                            <h4>Company Holidays</h4>
+                            <p class="text-muted">Add declared holidays. Deactivated holidays remain in the records but are excluded from future calendar calculations.</p>
+                            <form id="salaryHolidayForm" onsubmit="saveSalaryHoliday(event)">
+                                <input type="hidden" id="salaryHolidayId">
+                                <div class="form-grid">
+                                    <div class="form-group">
+                                        <label for="salaryHolidayDate">Holiday date</label>
+                                        <input type="date" id="salaryHolidayDate" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="salaryHolidayName">Holiday name</label>
+                                        <input type="text" id="salaryHolidayName" maxlength="120" required placeholder="e.g. Republic Day">
+                                    </div>
+                                    <div class="form-group full-width">
+                                        <label for="salaryHolidayNotes">Notes (optional)</label>
+                                        <input type="text" id="salaryHolidayNotes" maxlength="500" placeholder="Optional description">
+                                    </div>
+                                </div>
+                                <div class="form-actions">
+                                    <button type="submit" id="salaryHolidaySaveButton">Add Holiday</button>
+                                    <button type="button" class="btn btn-light" onclick="resetSalaryHolidayForm()">Clear</button>
+                                </div>
+                                <p id="salaryHolidayMessage" role="status" aria-live="polite"></p>
+                            </form>
+                            <div id="salaryHolidayList" aria-live="polite">
+                                <p>Loading holidays...</p>
+                            </div>
+                        </div>
+
+                        <hr style="margin:22px 0;opacity:.25">
+
+                        <div>
+                            <h4>2. Leave Salary Policy</h4>
+                            <p class="text-muted">Approved leave is paid or unpaid according to these settings. Pending and rejected leave is not treated as approved leave.</p>
+                            <div id="salaryLeavePolicies">
+                                <p>Loading leave policies...</p>
+                            </div>
+                        </div>
+
+                        <hr style="margin:22px 0;opacity:.25">
+
+                        <div>
+                            <h4>3. Attendance Salary Policy</h4>
+                            <p class="text-muted">Attendance duration is aggregated across valid sessions on the same date. Automatic midnight check-outs can be flagged for admin review.</p>
+                            <form id="salaryAttendancePolicyForm" onsubmit="saveSalaryAttendancePolicy(event)">
+                                <div class="form-grid">
+                                    <div class="form-group">
+                                        <label for="salaryFullDayMinutes">Full-day minimum (minutes)</label>
+                                        <input type="number" id="salaryFullDayMinutes" min="1" max="1440" step="1" required>
+                                        <small class="text-muted">Default: 480 minutes (8 hours)</small>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="salaryHalfDayMinutes">Half-day minimum (minutes)</label>
+                                        <input type="number" id="salaryHalfDayMinutes" min="1" max="1440" step="1" required>
+                                        <small class="text-muted">Default: 240 minutes (4 hours)</small>
+                                    </div>
+                                </div>
+                                <label style="display:flex;align-items:center;gap:10px;margin:14px 0">
+                                    <input type="checkbox" id="salaryAutomaticCheckoutReview" style="width:auto">
+                                    Require admin review for automatic midnight check-outs
+                                </label>
+                                <button type="submit" id="salaryAttendanceSaveButton">Save Attendance Policy</button>
+                                <p id="salaryAttendanceMessage" role="status" aria-live="polite"></p>
+                            </form>
+                        </div>
+                    </div>
+
                     <div class="dashboard-card">
                         <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
                             <h3>Employee Salary Structures</h3>
@@ -5112,6 +5202,352 @@ function prefillSalaryRevision() {
     }
 }
 
+
+const salaryPolicyBaseUrl = "/api/admin/salary-policies";
+
+const salaryPolicyWeekdays = [
+    ["MONDAY", "Monday"],
+    ["TUESDAY", "Tuesday"],
+    ["WEDNESDAY", "Wednesday"],
+    ["THURSDAY", "Thursday"],
+    ["FRIDAY", "Friday"],
+    ["SATURDAY", "Saturday"],
+    ["SUNDAY", "Sunday"]
+];
+
+async function loadSalaryPolicySettings() {
+    const setMessage = (id, message) => {
+        const element = document.getElementById(id);
+        if (element) element.textContent = message;
+    };
+
+    setMessage("salaryCalendarMessage", "");
+    setMessage("salaryHolidayMessage", "");
+    setMessage("salaryAttendanceMessage", "");
+
+    try {
+        const [calendar, holidays, leavePolicies, attendance] = await Promise.all([
+            api(`${salaryPolicyBaseUrl}/calendar`),
+            api(`${salaryPolicyBaseUrl}/holidays`),
+            api(`${salaryPolicyBaseUrl}/leave`),
+            api(`${salaryPolicyBaseUrl}/attendance`)
+        ]);
+
+        const weeklyContainer = document.getElementById("salaryWeeklyOffDays");
+        if (weeklyContainer) {
+            const selectedDays = new Set(calendar.weeklyOffDays || []);
+            weeklyContainer.innerHTML = salaryPolicyWeekdays.map(([value, label]) => `
+                <label style="display:flex;align-items:center;gap:6px">
+                    <input type="checkbox" name="salaryWeeklyOffDay"
+                           value="${value}" ${selectedDays.has(value) ? "checked" : ""}
+                           style="width:auto">
+                    ${label}
+                </label>
+            `).join("");
+        }
+
+        renderSalaryPolicyHolidays(holidays);
+        renderSalaryLeavePolicies(leavePolicies);
+
+        document.getElementById("salaryFullDayMinutes").value =
+            attendance.fullDayMinimumMinutes;
+        document.getElementById("salaryHalfDayMinutes").value =
+            attendance.halfDayMinimumMinutes;
+        document.getElementById("salaryAutomaticCheckoutReview").checked =
+            attendance.automaticCheckoutRequiresReview === true;
+    } catch (error) {
+        setMessage("salaryCalendarMessage",
+            `Unable to load salary policies: ${error.message}`);
+    }
+}
+
+async function saveSalaryCalendarSettings() {
+    const button = document.querySelector(
+        '#salaryPolicySettingsPanel button[onclick="saveSalaryCalendarSettings()"]'
+    );
+    const message = document.getElementById("salaryCalendarMessage");
+
+    const weeklyOffDays = Array.from(
+        document.querySelectorAll('input[name="salaryWeeklyOffDay"]:checked')
+    ).map(input => input.value);
+
+    if (button) button.disabled = true;
+    if (message) message.textContent = "Saving weekly off days...";
+
+    try {
+        await api(`${salaryPolicyBaseUrl}/calendar`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ weeklyOffDays })
+        });
+        if (message) message.textContent = "Weekly off days saved successfully.";
+    } catch (error) {
+        if (message) message.textContent =
+            `Unable to save weekly off days: ${error.message}`;
+    } finally {
+        if (button) button.disabled = false;
+    }
+}
+
+function renderSalaryPolicyHolidays(holidays) {
+    const container = document.getElementById("salaryHolidayList");
+    if (!container) return;
+
+    if (!Array.isArray(holidays) || holidays.length === 0) {
+        container.innerHTML = "<p>No company holidays have been added.</p>";
+        return;
+    }
+
+    const escape = value => escapeHtml(String(value ?? ""));
+
+    container.innerHTML = `
+        <div style="overflow-x:auto;margin-top:14px">
+            <table style="width:100%;border-collapse:collapse">
+                <thead>
+                    <tr>
+                        <th style="text-align:left;padding:8px">Date</th>
+                        <th style="text-align:left;padding:8px">Holiday</th>
+                        <th style="text-align:left;padding:8px">Status</th>
+                        <th style="text-align:left;padding:8px">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${holidays.map(holiday => `
+                        <tr>
+                            <td style="padding:8px">${escape(holiday.holidayDate)}</td>
+                            <td style="padding:8px">
+                                <strong>${escape(holiday.name)}</strong>
+                                ${holiday.notes ? `<div class="text-muted">${escape(holiday.notes)}</div>` : ""}
+                            </td>
+                            <td style="padding:8px">${holiday.active ? "Active" : "Inactive"}</td>
+                            <td style="padding:8px">
+                                <button type="button" class="btn btn-light"
+                                    onclick="editSalaryHoliday(${Number(holiday.id)})">Edit</button>
+                                <button type="button" class="btn btn-light"
+                                    onclick="setSalaryHolidayActive(${Number(holiday.id)}, ${!holiday.active})">
+                                    ${holiday.active ? "Deactivate" : "Reactivate"}
+                                </button>
+                            </td>
+                        </tr>
+                    `).join("")}
+                </tbody>
+            </table>
+        </div>
+    `;
+
+    window.salaryPolicyHolidays = holidays;
+}
+
+function resetSalaryHolidayForm() {
+    document.getElementById("salaryHolidayForm").reset();
+    document.getElementById("salaryHolidayId").value = "";
+    document.getElementById("salaryHolidaySaveButton").textContent = "Add Holiday";
+    document.getElementById("salaryHolidayMessage").textContent = "";
+}
+
+function editSalaryHoliday(id) {
+    const holiday = (window.salaryPolicyHolidays || []).find(
+        item => Number(item.id) === Number(id)
+    );
+    if (!holiday) return;
+
+    document.getElementById("salaryHolidayId").value = holiday.id;
+    document.getElementById("salaryHolidayDate").value = holiday.holidayDate;
+    document.getElementById("salaryHolidayName").value = holiday.name || "";
+    document.getElementById("salaryHolidayNotes").value = holiday.notes || "";
+    document.getElementById("salaryHolidaySaveButton").textContent = "Update Holiday";
+    document.getElementById("salaryHolidayMessage").textContent =
+        "Editing the selected holiday.";
+    document.getElementById("salaryHolidayForm").scrollIntoView({
+        behavior: "smooth",
+        block: "center"
+    });
+}
+
+async function saveSalaryHoliday(event) {
+    event.preventDefault();
+
+    const id = document.getElementById("salaryHolidayId").value;
+    const button = document.getElementById("salaryHolidaySaveButton");
+    const message = document.getElementById("salaryHolidayMessage");
+
+    const payload = {
+        holidayDate: document.getElementById("salaryHolidayDate").value,
+        name: document.getElementById("salaryHolidayName").value.trim(),
+        notes: document.getElementById("salaryHolidayNotes").value.trim()
+    };
+
+    if (!payload.holidayDate || !payload.name) {
+        message.textContent = "Enter a holiday date and name.";
+        return;
+    }
+
+    button.disabled = true;
+    message.textContent = id ? "Updating holiday..." : "Adding holiday...";
+
+    try {
+        await api(id
+            ? `${salaryPolicyBaseUrl}/holidays/${encodeURIComponent(id)}`
+            : `${salaryPolicyBaseUrl}/holidays`, {
+            method: id ? "PUT" : "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+        });
+
+        resetSalaryHolidayForm();
+        message.textContent = id
+            ? "Holiday updated successfully."
+            : "Holiday added successfully.";
+
+        const holidays = await api(`${salaryPolicyBaseUrl}/holidays`);
+        renderSalaryPolicyHolidays(holidays);
+    } catch (error) {
+        message.textContent = `Unable to save holiday: ${error.message}`;
+    } finally {
+        button.disabled = false;
+    }
+}
+
+async function setSalaryHolidayActive(id, active) {
+    if (!confirm(active
+        ? "Reactivate this holiday?"
+        : "Deactivate this holiday? It will be retained in the records.")) {
+        return;
+    }
+
+    const message = document.getElementById("salaryHolidayMessage");
+    try {
+        await api(`${salaryPolicyBaseUrl}/holidays/${encodeURIComponent(id)}/active`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ active })
+        });
+
+        const holidays = await api(`${salaryPolicyBaseUrl}/holidays`);
+        renderSalaryPolicyHolidays(holidays);
+        message.textContent = active
+            ? "Holiday reactivated."
+            : "Holiday deactivated. Its record has been retained.";
+    } catch (error) {
+        message.textContent = `Unable to update holiday: ${error.message}`;
+    }
+}
+
+function renderSalaryLeavePolicies(policies) {
+    const container = document.getElementById("salaryLeavePolicies");
+    if (!container) return;
+
+    const labels = {
+        CASUAL: "Casual Leave",
+        SICK: "Sick Leave",
+        EARNED: "Earned Leave",
+        OTHER: "Other Leave"
+    };
+
+    if (!Array.isArray(policies) || policies.length === 0) {
+        container.textContent = "No leave policies were returned.";
+        return;
+    }
+
+    container.innerHTML = policies.map(policy => {
+        const type = String(policy.leaveType || "").toUpperCase();
+        const label = labels[type] || type;
+
+        return `
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--border-color, #ddd)">
+                <div>
+                    <strong>${escapeHtml(label)}</strong>
+                    <div class="text-muted">${policy.active ? "Active policy" : "Inactive policy"}</div>
+                </div>
+                <div style="display:flex;align-items:center;gap:10px">
+                    <label style="display:flex;align-items:center;gap:7px">
+                        <input type="checkbox" id="salaryLeavePaid_${type}"
+                            ${policy.paid ? "checked" : ""} style="width:auto">
+                        Paid leave
+                    </label>
+                    <button type="button" class="btn btn-light"
+                        onclick="saveSalaryLeavePolicy('${type}')">Save</button>
+                </div>
+            </div>
+        `;
+    }).join("");
+}
+
+async function saveSalaryLeavePolicy(leaveType) {
+    const checkbox = document.getElementById(`salaryLeavePaid_${leaveType}`);
+    if (!checkbox) return;
+
+    const paid = checkbox.checked;
+    const container = document.getElementById("salaryLeavePolicies");
+
+    try {
+        await api(`${salaryPolicyBaseUrl}/leave/${encodeURIComponent(leaveType)}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ paid })
+        });
+
+        const policies = await api(`${salaryPolicyBaseUrl}/leave`);
+        renderSalaryLeavePolicies(policies);
+
+        const message = document.createElement("p");
+        message.setAttribute("role", "status");
+        message.textContent = `${leaveType} leave policy saved successfully.`;
+        container.appendChild(message);
+    } catch (error) {
+        alert(`Unable to save ${leaveType} leave policy: ${error.message}`);
+    }
+}
+
+async function saveSalaryAttendancePolicy(event) {
+    event.preventDefault();
+
+    const button = document.getElementById("salaryAttendanceSaveButton");
+    const message = document.getElementById("salaryAttendanceMessage");
+
+    const fullDayMinimumMinutes = Number(
+        document.getElementById("salaryFullDayMinutes").value
+    );
+    const halfDayMinimumMinutes = Number(
+        document.getElementById("salaryHalfDayMinutes").value
+    );
+
+    if (!Number.isInteger(fullDayMinimumMinutes) ||
+        !Number.isInteger(halfDayMinimumMinutes) ||
+        fullDayMinimumMinutes < 1 || fullDayMinimumMinutes > 1440 ||
+        halfDayMinimumMinutes < 1 || halfDayMinimumMinutes > 1440 ||
+        halfDayMinimumMinutes >= fullDayMinimumMinutes) {
+        message.textContent =
+            "Enter valid thresholds. Half-day minutes must be less than full-day minutes; both must be between 1 and 1440.";
+        return;
+    }
+
+    const payload = {
+        fullDayMinimumMinutes,
+        halfDayMinimumMinutes,
+        automaticCheckoutRequiresReview:
+            document.getElementById("salaryAutomaticCheckoutReview").checked
+    };
+
+    button.disabled = true;
+    message.textContent = "Saving attendance policy...";
+
+    try {
+        await api(`${salaryPolicyBaseUrl}/attendance`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+        });
+        message.textContent = "Attendance salary policy saved successfully.";
+    } catch (error) {
+        message.textContent =
+            `Unable to save attendance policy: ${error.message}`;
+    } finally {
+        button.disabled = false;
+    }
+}
+
+
 async function loadSalarySection() {
     const employeePanel = document.getElementById("salaryEmployeePanel");
     const adminPanel = document.getElementById("salaryAdminPanel");
@@ -5119,6 +5555,7 @@ async function loadSalarySection() {
     if (currentUser?.role === "ADMIN") {
         employeePanel?.classList.add("hidden");
         adminPanel?.classList.remove("hidden");
+        loadSalaryPolicySettings();
 
         const list = document.getElementById("salaryStructureList");
         if (list) list.textContent = "Loading salary structures...";
