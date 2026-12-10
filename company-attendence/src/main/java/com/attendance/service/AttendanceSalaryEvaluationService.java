@@ -95,6 +95,15 @@ public class AttendanceSalaryEvaluationService {
 
         Map<String, DayAccumulator> days = new LinkedHashMap<>();
 
+        Map<String, LocalDate> lastWorkingDates = new LinkedHashMap<>();
+        for (Employee employee : employeeRepository.findAll()) {
+            if (employee != null && hasText(employee.getEmployeeId())) {
+                lastWorkingDates.put(
+                        employee.getEmployeeId().trim(),
+                        employee.getLastWorkingDate());
+            }
+        }
+
         for (AttendanceSession session : sessions) {
             if (session == null || session.getCheckIn() == null
                     || isAdminSession(session)) {
@@ -102,15 +111,22 @@ public class AttendanceSalaryEvaluationService {
             }
 
             String employeeId = resolveEmployeeId(session);
+            LocalDate lastWorkingDate = lastWorkingDates.get(employeeId);
+            if (lastWorkingDate != null
+                    && session.getCheckIn().toLocalDate().isAfter(lastWorkingDate)) {
+                continue;
+            }
             String employeeName = resolveEmployeeName(session);
             LocalDate checkInDate = session.getCheckIn().toLocalDate();
 
             if (session.getCheckOut() == null) {
                 LocalDate openStartDate =
                         checkInDate.isBefore(fromDate) ? fromDate : checkInDate;
+                LocalDate openEndDate = lastWorkingDate != null
+                        && lastWorkingDate.isBefore(toDate) ? lastWorkingDate : toDate;
 
                 for (LocalDate openDate = openStartDate;
-                        !openDate.isAfter(toDate);
+                        !openDate.isAfter(openEndDate);
                         openDate = openDate.plusDays(1)) {
                     DayAccumulator day = getOrCreateDay(
                             days, employeeId, employeeName, openDate);
@@ -155,14 +171,16 @@ public class AttendanceSalaryEvaluationService {
                 LocalDateTime segmentEnd =
                         clippedEnd.isBefore(midnight) ? clippedEnd : midnight;
 
-                DayAccumulator day = getOrCreateDay(
-                        days, employeeId, employeeName, segmentDate);
+                if (lastWorkingDate == null || !segmentDate.isAfter(lastWorkingDate)) {
+                    DayAccumulator day = getOrCreateDay(
+                            days, employeeId, employeeName, segmentDate);
 
-                day.sessionCount++;
-                day.intervals.add(new TimeInterval(segmentStart, segmentEnd));
+                    day.sessionCount++;
+                    day.intervals.add(new TimeInterval(segmentStart, segmentEnd));
 
-                if (automaticCheckout) {
-                    day.automaticCheckoutPresent = true;
+                    if (automaticCheckout) {
+                        day.automaticCheckoutPresent = true;
+                    }
                 }
 
                 segmentStart = segmentEnd;
@@ -187,6 +205,11 @@ public class AttendanceSalaryEvaluationService {
 
                 if (employee.getJoiningDate() != null
                         && employee.getJoiningDate().toLocalDate().isAfter(date)) {
+                    continue;
+                }
+
+                if (employee.getLastWorkingDate() != null
+                        && employee.getLastWorkingDate().isBefore(date)) {
                     continue;
                 }
 
@@ -224,6 +247,7 @@ public class AttendanceSalaryEvaluationService {
 
             boolean reviewRequired =
                     day.openSessionCount > 0
+                    || day.invalidSessionCount > 0
                     || (automaticCheckoutRequiresReview
                             && day.automaticCheckoutPresent);
 

@@ -295,6 +295,108 @@ class AttendanceSalaryEvaluationServiceTest {
         assertEquals("REVIEW_REQUIRED", results.get(0).attendanceStatus());
     }
 
+    @Test
+    void attendanceOnLastWorkingDateShouldBeIncluded() {
+        Employee employee = employee();
+        employee.setLastWorkingDate(date);
+        when(employeeRepository.findAll()).thenReturn(List.of(employee));
+
+        when(attendanceRepository.findSessionsOverlappingRange(
+                date.atStartOfDay(), date.plusDays(1).atStartOfDay()))
+                .thenReturn(List.of(session(9, 0, 17, 0, "MANUAL")));
+
+        List<AttendanceDayEvaluationResponse> results =
+                service.evaluate(date, date);
+
+        assertEquals(1, results.size());
+        assertEquals(date, results.get(0).attendanceDate());
+        assertEquals("FULL_DAY", results.get(0).attendanceStatus());
+    }
+
+    @Test
+    void attendanceAfterLastWorkingDateShouldBeExcluded() {
+        Employee employee = employee();
+        employee.setLastWorkingDate(date);
+        when(employeeRepository.findAll()).thenReturn(List.of(employee));
+
+        AttendanceSession nextDay = session(9, 0, 17, 0, "MANUAL");
+        nextDay.setCheckIn(date.plusDays(1).atTime(9, 0));
+        nextDay.setCheckOut(date.plusDays(1).atTime(17, 0));
+
+        when(attendanceRepository.findSessionsOverlappingRange(
+                date.plusDays(1).atStartOfDay(),
+                date.plusDays(2).atStartOfDay()))
+                .thenReturn(List.of(nextDay));
+
+        assertTrue(service.evaluate(date.plusDays(1), date.plusDays(1)).isEmpty());
+    }
+
+    @Test
+    void overnightSessionShouldNotCountMinutesAfterLastWorkingDate() {
+        Employee employee = employee();
+        employee.setLastWorkingDate(date);
+        when(employeeRepository.findAll()).thenReturn(List.of(employee));
+
+        AttendanceSession overnight = session(22, 0, 2, 0, "MANUAL");
+        overnight.setCheckOut(date.plusDays(1).atTime(2, 0));
+
+        when(holidayRepository.findByHolidayDateBetweenAndActiveTrueOrderByHolidayDateAsc(
+                date, date.plusDays(1))).thenReturn(List.of());
+        when(attendanceRepository.findSessionsOverlappingRange(
+                date.atStartOfDay(), date.plusDays(2).atStartOfDay()))
+                .thenReturn(List.of(overnight));
+
+        List<AttendanceDayEvaluationResponse> results =
+                service.evaluate(date, date.plusDays(1));
+
+        assertEquals(1, results.size());
+        assertEquals(date, results.get(0).attendanceDate());
+        assertEquals(120, results.get(0).totalMinutes());
+    }
+
+    @Test
+    void openSessionShouldNotGenerateDaysAfterLastWorkingDate() {
+        Employee employee = employee();
+        employee.setLastWorkingDate(date);
+        when(employeeRepository.findAll()).thenReturn(List.of(employee));
+
+        AttendanceSession open = session(22, 0, null, null, "MANUAL");
+
+        when(holidayRepository.findByHolidayDateBetweenAndActiveTrueOrderByHolidayDateAsc(
+                date, date.plusDays(1))).thenReturn(List.of());
+        when(attendanceRepository.findSessionsOverlappingRange(
+                date.atStartOfDay(), date.plusDays(2).atStartOfDay()))
+                .thenReturn(List.of(open));
+
+        List<AttendanceDayEvaluationResponse> results =
+                service.evaluate(date, date.plusDays(1));
+
+        assertEquals(1, results.size());
+        assertEquals(date, results.get(0).attendanceDate());
+        assertEquals(1, results.get(0).openSessionCount());
+    }
+
+    @Test
+    void absentEvaluationShouldStopAfterLastWorkingDate() {
+        Employee employee = employee();
+        employee.setLastWorkingDate(date);
+        when(employeeRepository.findAll()).thenReturn(List.of(employee));
+        when(employeeRepository.findByActiveTrue()).thenReturn(List.of(employee));
+
+        when(holidayRepository.findByHolidayDateBetweenAndActiveTrueOrderByHolidayDateAsc(
+                date, date.plusDays(1))).thenReturn(List.of());
+        when(attendanceRepository.findSessionsOverlappingRange(
+                date.atStartOfDay(), date.plusDays(2).atStartOfDay()))
+                .thenReturn(List.of());
+
+        List<AttendanceDayEvaluationResponse> results =
+                service.evaluate(date, date.plusDays(1));
+
+        assertEquals(1, results.size());
+        assertEquals(date, results.get(0).attendanceDate());
+        assertEquals("ABSENT", results.get(0).attendanceStatus());
+    }
+
     private Employee employee() {
         Employee employee = new Employee();
         employee.setId(100L);
