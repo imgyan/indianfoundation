@@ -528,4 +528,138 @@ class PayrollGenerationServiceTest {
                 "attendance overlaps approved unpaid leave"));
     }
 
+
+
+    @Test
+    void recalculationShouldRefreshExistingRecordAndRunCounts() {
+        PayrollRun run = new PayrollRun();
+        run.setPayrollYear(2026);
+        run.setPayrollMonth(12);
+        run.setStatus("REVIEW_REQUIRED");
+
+        PayrollRecord existing = new PayrollRecord();
+        existing.setPayrollRun(run);
+        existing.setEmployeeIdSnapshot("EMP100");
+        existing.setEmployeeNameSnapshot("Old Employee Name");
+        existing.setReviewRequired(true);
+        existing.setReviewReason("Old review reason");
+        existing.setNetAmount(null);
+
+        when(runRepository.findById(1L)).thenReturn(Optional.of(run));
+        when(recordRepository
+                .findByPayrollRun_IdOrderByEmployeeNameSnapshotAsc(1L))
+                .thenReturn(List.of(existing));
+
+        PayrollRun updated = service.recalculate(1L);
+
+        assertSame(run, updated);
+        assertEquals("CALCULATED", updated.getStatus());
+        assertEquals(1, updated.getEmployeeCount());
+        assertEquals(0, updated.getReviewRequiredCount());
+
+        verify(recordRepository).save(existing);
+        assertEquals("Test Employee", existing.getEmployeeNameSnapshot());
+        assertEquals("CALCULATED", existing.getCalculationStatus());
+        assertFalse(existing.isReviewRequired());
+        assertNull(existing.getReviewReason());
+        assertNull(existing.getExclusionReason());
+        assertEquals(0, new BigDecimal("20000.00")
+                .compareTo(existing.getNetAmount()));
+        assertNotNull(existing.getCalculatedAt());
+    }
+
+    @Test
+    void recalculationShouldExcludeEmployeesNoLongerEligible() {
+        PayrollRun run = new PayrollRun();
+        run.setPayrollYear(2026);
+        run.setPayrollMonth(12);
+        run.setStatus("CALCULATED");
+
+        PayrollRecord existing = new PayrollRecord();
+        existing.setPayrollRun(run);
+        existing.setEmployeeIdSnapshot("EMP-OLD");
+        existing.setEmployeeNameSnapshot("Former Employee");
+        existing.setNetAmount(new BigDecimal("15000.00"));
+
+        when(runRepository.findById(1L)).thenReturn(Optional.of(run));
+        when(employeeRepository.findAll()).thenReturn(List.of());
+        when(recordRepository
+                .findByPayrollRun_IdOrderByEmployeeNameSnapshotAsc(1L))
+                .thenReturn(List.of(existing));
+
+        PayrollRun updated = service.recalculate(1L);
+
+        assertEquals(0, updated.getEmployeeCount());
+        assertEquals(0, updated.getReviewRequiredCount());
+        assertEquals("CALCULATED", updated.getStatus());
+
+        assertEquals("EXCLUDED", existing.getCalculationStatus());
+        assertNull(existing.getNetAmount());
+        assertFalse(existing.isReviewRequired());
+        assertNotNull(existing.getExclusionReason());
+        assertTrue(existing.getExclusionReason().contains("no longer eligible"));
+
+        verify(recordRepository).save(existing);
+    }
+
+    @Test
+    void recalculationShouldKeepNetAmountNullForUnresolvedAttendance() {
+        PayrollRun run = new PayrollRun();
+        run.setPayrollYear(2026);
+        run.setPayrollMonth(12);
+        run.setStatus("CALCULATED");
+
+        PayrollRecord existing = new PayrollRecord();
+        existing.setPayrollRun(run);
+        existing.setEmployeeIdSnapshot("EMP100");
+        existing.setEmployeeNameSnapshot("Test Employee");
+
+        AttendanceSession session = new AttendanceSession();
+        session.setEmployee(employee);
+        session.setEmployeeIdSnapshot("EMP100");
+        session.setCheckIn(LocalDateTime.of(2026, 12, 1, 9, 0));
+        session.setCheckOut(LocalDateTime.of(2026, 12, 1, 17, 0));
+        session.setCheckOutType("AUTOMATIC");
+
+        when(runRepository.findById(1L)).thenReturn(Optional.of(run));
+        when(recordRepository
+                .findByPayrollRun_IdOrderByEmployeeNameSnapshotAsc(1L))
+                .thenReturn(List.of(existing));
+        when(attendanceRepository.findSessionsOverlappingRange(
+                monthStart.atStartOfDay(),
+                monthStart.withDayOfMonth(31).plusDays(1).atStartOfDay()))
+                .thenReturn(List.of(session));
+
+        PayrollRun updated = service.recalculate(1L);
+
+        assertEquals("REVIEW_REQUIRED", updated.getStatus());
+        assertEquals(1, updated.getEmployeeCount());
+        assertEquals(1, updated.getReviewRequiredCount());
+
+        assertTrue(existing.isReviewRequired());
+        assertEquals("REVIEW_REQUIRED", existing.getCalculationStatus());
+        assertNull(existing.getNetAmount());
+        assertNotNull(existing.getReviewReason());
+        assertTrue(existing.getReviewReason().contains("attendance"));
+    }
+
+    @Test
+    void approvedPayrollShouldRejectRecalculation() {
+        PayrollRun run = new PayrollRun();
+        run.setPayrollYear(2026);
+        run.setPayrollMonth(12);
+        run.setStatus("APPROVED");
+
+        when(runRepository.findById(1L)).thenReturn(Optional.of(run));
+
+        IllegalStateException exception = assertThrows(
+                IllegalStateException.class,
+                () -> service.recalculate(1L));
+
+        assertTrue(exception.getMessage().contains("Approved payroll"));
+        verify(recordRepository, never())
+                .findByPayrollRun_IdOrderByEmployeeNameSnapshotAsc(anyLong());
+        verify(recordRepository, never()).save(any(PayrollRecord.class));
+    }
+
 }

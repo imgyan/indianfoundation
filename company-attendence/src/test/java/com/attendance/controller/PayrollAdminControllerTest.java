@@ -1,8 +1,12 @@
 package com.attendance.controller;
 
 import com.attendance.entity.Employee;
+import com.attendance.entity.PayrollRun;
+import com.attendance.entity.PayrollRecord;
 import com.attendance.repository.EmployeeRepository;
 import com.attendance.repository.PayrollRunRepository;
+import com.attendance.repository.PayrollRecordRepository;
+import com.attendance.repository.PayrollAuditLogRepository;
 import com.attendance.service.ActiveSessionService;
 
 import org.junit.jupiter.api.AfterEach;
@@ -42,6 +46,12 @@ class PayrollAdminControllerTest {
 
     @Autowired
     private PayrollRunRepository runRepository;
+
+    @Autowired
+    private PayrollRecordRepository recordRepository;
+
+    @Autowired
+    private PayrollAuditLogRepository auditRepository;
 
     @Autowired
     private ActiveSessionService activeSessionService;
@@ -205,4 +215,124 @@ class PayrollAdminControllerTest {
         mockMvc.perform(adminGet("/api/admin/payroll/runs/999999999"))
                 .andExpect(status().isNotFound());
     }
+
+
+    private PayrollRun createGeneratedRun(int year, int month)
+            throws Exception {
+        Employee employee = createEmployee(
+                LocalDate.of(year, month, 1));
+
+        createSalaryStructure(
+                employee, LocalDate.of(year, month, 1).toString());
+
+        mockMvc.perform(
+                        adminPost("/api/admin/payroll/runs")
+                                .param("year", String.valueOf(year))
+                                .param("month", String.valueOf(month)))
+                .andExpect(status().isCreated());
+
+        return runRepository
+                .findByPayrollYearAndPayrollMonth(year, month)
+                .orElseThrow(() -> new AssertionError(
+                        "Generated payroll run was not persisted."));
+    }
+
+    @Test
+    void recalculationMustWriteAuditAndRefreshPayrollRun()
+            throws Exception {
+        PayrollRun run = createGeneratedRun(2093, 1);
+
+        mockMvc.perform(
+                        adminPost("/api/admin/payroll/runs/"
+                                + run.getId() + "/recalculate")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("""
+                                        {"reason":"Recalculation integration test"}
+                                        """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("CALCULATED"));
+
+        var audit = auditRepository
+                .findByPayrollRun_IdOrderByCreatedAtDesc(run.getId());
+
+        assertTrue(audit.stream().anyMatch(
+                entry -> "RECALCULATED".equals(entry.getAction())));
+        assertTrue(audit.stream().anyMatch(
+                entry -> "Recalculation integration test"
+                        .equals(entry.getReason())));
+    }
+
+    @Test
+    void approvalMustWriteAuditAndLockPayrollRun()
+            throws Exception {
+        PayrollRun run = createGeneratedRun(2094, 1);
+
+        mockMvc.perform(
+                        adminPost("/api/admin/payroll/runs/"
+                                + run.getId() + "/approve")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("""
+                                        {"reason":"Approval integration test"}
+                                        """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("APPROVED"));
+
+        mockMvc.perform(
+                        adminPost("/api/admin/payroll/runs/"
+                                + run.getId() + "/recalculate")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("""
+                                        {"reason":"Must not recalculate"}
+                                        """))
+                .andExpect(status().isBadRequest());
+
+        PayrollRun saved = runRepository.findById(run.getId())
+                .orElseThrow();
+
+        assertEquals("APPROVED", saved.getStatus());
+
+        var audit = auditRepository
+                .findByPayrollRun_IdOrderByCreatedAtDesc(run.getId());
+
+        assertTrue(audit.stream().anyMatch(
+                entry -> "APPROVED".equals(entry.getAction())));
+    }
+
+    @Test
+    void approvalMustBeBlockedWhenAnEmployeeNeedsReview()
+            throws Exception {
+        PayrollRun run = createGeneratedRun(2095, 1);
+
+        PayrollRecord record = recordRepository
+                .findByPayrollRun_IdOrderByEmployeeNameSnapshotAsc(run.getId())
+                .stream()
+                .filter(r -> !"EXCLUDED".equalsIgnoreCase(
+                        r.getCalculationStatus()))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError(
+                        "Expected an included payroll record."));
+
+        record.setReviewRequired(true);
+        record.setReviewReason("Test unresolved review");
+        record.setNetAmount(null);
+        recordRepository.saveAndFlush(record);
+
+        mockMvc.perform(
+                        adminPost("/api/admin/payroll/runs/"
+                                + run.getId() + "/approve")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("""
+                                        {"reason":"Approval should be blocked"}
+                                        """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message")
+                        .value(org.hamcrest.Matchers.containsString(
+                                "Approval blocked")));
+
+        assertNotEquals(
+                "APPROVED",
+                runRepository.findById(run.getId())
+                        .orElseThrow().getStatus());
+    }
+
 }
