@@ -27,4 +27,18 @@ public interface LeaveRequestRepository
         @Param("endDate") java.time.LocalDate endDate,
         @Param("startDate") java.time.LocalDate startDate
     );
+
+    @Query("""
+        select l from LeaveRequest l
+        where l.employee.id = :employeeId
+          and upper(l.status) = 'APPROVED'
+          and l.startDate <= :endDate
+          and l.endDate >= :startDate
+        order by l.startDate asc
+        """)
+    List<LeaveRequest> findApprovedOverlappingPeriod(
+        @Param("employeeId") Long employeeId,
+        @Param("startDate") java.time.LocalDate startDate,
+        @Param("endDate") java.time.LocalDate endDate
+    );
 }

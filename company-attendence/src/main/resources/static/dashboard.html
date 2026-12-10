@@ -585,8 +585,8 @@ leave requests, expense claims, and workforce records efficiently.<br><br>
                     </div>
                     <div class="table-wrap">
                         <table>
-                            <thead><tr><th>Employee ID</th><th>Name</th><th>Username</th><th>Department</th><th>Designation</th><th>Status</th><th>Actions</th></tr></thead>
-                            <tbody id="employeeTable"><tr><td colspan="7" class="empty">Loading employees...</td></tr></tbody>
+                            <thead><tr><th>Employee ID</th><th>Name</th><th>Username</th><th>Department</th><th>Designation</th><th>Joining Date</th><th>Last Working Date</th><th>Status</th><th>Actions</th></tr></thead>
+                            <tbody id="employeeTable"><tr><td colspan="9" class="empty">Loading employees...</td></tr></tbody>
                         </table>
                     </div>
                     <div id="employeeMessage" class="message"></div>
@@ -606,6 +606,8 @@ leave requests, expense claims, and workforce records efficiently.<br><br>
                             <div><label>Phone</label><input id="newPhone"></div>
                             <div><label>Department</label><input id="newDepartment"></div>
                             <div><label>Designation</label><input id="newDesignation"></div>
+                            <div><label>Joining Date *</label><input id="newJoiningDate" type="date" required></div>
+                            <div><label>Last Working Date</label><input id="newLastWorkingDate" type="date"><small>Leave blank if currently employed.</small></div>
                         </div>
                         <div id="formMessage" class="message"></div>
                         <div class="form-actions">
@@ -964,6 +966,45 @@ leave requests, expense claims, and workforce records efficiently.<br><br>
                                 <p id="salaryAttendanceMessage" role="status" aria-live="polite"></p>
                             </form>
                         </div>
+                    </div>
+
+
+                    <div class="dashboard-card" id="payrollManagementPanel">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap">
+                            <div>
+                                <h3>Payroll Management</h3>
+                                <p class="text-muted">Generate monthly payroll, inspect employee calculations and identify records requiring review.</p>
+                            </div>
+                            <span class="status-badge pending">Admin payroll</span>
+                        </div>
+
+                        <div style="display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin:18px 0">
+                            <div style="min-width:190px;flex:1">
+                                <label for="payrollPeriod">Payroll month</label>
+                                <input type="month" id="payrollPeriod" style="width:100%">
+                            </div>
+                            <button type="button" class="btn" id="payrollGenerateButton" onclick="generateMonthlyPayroll()">✦ Generate Payroll</button>
+                            <button type="button" class="btn btn-light" onclick="loadPayrollRuns()">↻ Refresh History</button>
+                        </div>
+
+                        <p id="payrollManagementMessage" role="status" aria-live="polite" class="text-muted"></p>
+
+                        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin:16px 0">
+                            <div class="dashboard-card"><small class="text-muted">Payroll runs</small><h3 id="payrollRunCount">—</h3></div>
+                            <div class="dashboard-card"><small class="text-muted">Latest employees</small><h3 id="payrollEmployeeCount">—</h3></div>
+                            <div class="dashboard-card"><small class="text-muted">Needs review</small><h3 id="payrollReviewCount">—</h3></div>
+                        </div>
+
+                        <h4>Payroll History</h4>
+                        <div class="table-wrap">
+                            <table>
+                                <thead><tr><th>Payroll Month</th><th>Status</th><th>Employees</th><th>Review Required</th><th>Generated</th><th>Details</th></tr></thead>
+                                <tbody id="payrollRunsTable">
+                                    <tr><td colspan="6" class="empty">Open Salary Management to load payroll history.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div id="payrollRunDetails" style="margin-top:24px" aria-live="polite"></div>
                     </div>
 
                     <div class="dashboard-card">
@@ -5556,6 +5597,7 @@ async function loadSalarySection() {
         employeePanel?.classList.add("hidden");
         adminPanel?.classList.remove("hidden");
         loadSalaryPolicySettings();
+        loadPayrollRuns();
 
         const list = document.getElementById("salaryStructureList");
         if (list) list.textContent = "Loading salary structures...";
@@ -6208,7 +6250,7 @@ function showSection(sectionId, element) {
 
 
 
-						'<tr><td colspan="7" class="empty">No employees found.</td></tr>';
+						'<tr><td colspan="9" class="empty">No employees found.</td></tr>';
 
 
 
@@ -6249,6 +6291,8 @@ function showSection(sectionId, element) {
 
 
                 <td>${escapeHtml(employee.designation)}</td>
+                <td>${employee.joiningDate ? escapeHtml(employee.joiningDate) : "—"}</td>
+                <td>${employee.lastWorkingDate ? escapeHtml(employee.lastWorkingDate) : "—"}</td>
 
 
 
@@ -6323,7 +6367,7 @@ function showSection(sectionId, element) {
 
 
 
-					'<tr><td colspan="7" class="empty">Unable to load employees.</td></tr>';
+					'<tr><td colspan="9" class="empty">Unable to load employees.</td></tr>';
 
 
 
@@ -6506,6 +6550,8 @@ function showSection(sectionId, element) {
 
 
 				document.getElementById("newDesignation").value = employee.designation;
+                                document.getElementById("newJoiningDate").value = employee.joiningDate || "";
+                                document.getElementById("newLastWorkingDate").value = employee.lastWorkingDate || "";
 
 
 
@@ -6593,7 +6639,9 @@ function showSection(sectionId, element) {
 
 
 
-					designation: document.getElementById("newDesignation").value.trim()
+					designation: document.getElementById("newDesignation").value.trim(),
+                                        joiningDate: document.getElementById("newJoiningDate").value || null,
+                                        lastWorkingDate: document.getElementById("newLastWorkingDate").value || null
 
 
 
@@ -7834,6 +7882,202 @@ function showSection(sectionId, element) {
 
 
 
-	</script>
+
+        // ==================== PAYROLL MANAGEMENT ====================
+
+        function payrollSetMessage(message, isError = false) {
+            const element = document.getElementById("payrollManagementMessage");
+            if (!element) return;
+            element.textContent = message || "";
+            element.style.color = isError ? "var(--danger, #dc2626)" : "";
+        }
+
+        function payrollMoney(value) {
+            if (value === null || value === undefined || value === "") return "—";
+            const amount = Number(value);
+            return Number.isFinite(amount)
+                ? "₹" + new Intl.NumberFormat("en-IN", {
+                    minimumFractionDigits: 2, maximumFractionDigits: 2
+                }).format(amount)
+                : "—";
+        }
+
+        function payrollMonthLabel(year, month) {
+            return new Date(Number(year), Number(month) - 1, 1)
+                .toLocaleDateString("en-IN", { month: "long", year: "numeric" });
+        }
+
+        function payrollDateTime(value) {
+            if (!value) return "—";
+            const date = new Date(value);
+            return Number.isNaN(date.getTime())
+                ? escapeHtml(value)
+                : escapeHtml(date.toLocaleString("en-IN"));
+        }
+
+        function payrollStatusBadge(status, review = false) {
+            if (review || String(status).toUpperCase() === "REVIEW_REQUIRED") {
+                return '<span class="status-badge pending">Review required</span>';
+            }
+            const value = String(status || "UNKNOWN").toUpperCase();
+            const css = ["CALCULATED", "APPROVED", "PAID"].includes(value)
+                ? "approved" : value === "CANCELLED" ? "rejected" : "pending";
+            return `<span class="status-badge ${css}">${escapeHtml(value.replace(/_/g, " "))}</span>`;
+        }
+
+        async function loadPayrollRuns() {
+            const table = document.getElementById("payrollRunsTable");
+            if (!table) return;
+
+            const periodInput = document.getElementById("payrollPeriod");
+            if (periodInput && !periodInput.value) {
+                const now = new Date();
+                periodInput.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+            }
+
+            table.innerHTML = '<tr><td colspan="6" class="empty">Loading payroll history...</td></tr>';
+            try {
+                const result = await api("/api/admin/payroll/runs");
+                const runs = Array.isArray(result) ? result : [];
+                document.getElementById("payrollRunCount").textContent = runs.length;
+
+                if (!runs.length) {
+                    table.innerHTML = '<tr><td colspan="6" class="empty">No payroll runs generated yet.</td></tr>';
+                    document.getElementById("payrollEmployeeCount").textContent = "—";
+                    document.getElementById("payrollReviewCount").textContent = "—";
+                    payrollSetMessage("No payroll history available yet.");
+                    return;
+                }
+
+                document.getElementById("payrollEmployeeCount").textContent = runs[0].employeeCount ?? 0;
+                document.getElementById("payrollReviewCount").textContent = runs[0].reviewRequiredCount ?? 0;
+
+                table.innerHTML = runs.map(run => {
+                    const id = Number(run.id);
+                    if (!Number.isSafeInteger(id) || id <= 0) return "";
+                    return `<tr>
+                        <td><strong>${escapeHtml(payrollMonthLabel(run.payrollYear, run.payrollMonth))}</strong></td>
+                        <td>${payrollStatusBadge(run.status)}</td>
+                        <td>${escapeHtml(run.employeeCount ?? 0)}</td>
+                        <td>${escapeHtml(run.reviewRequiredCount ?? 0)}</td>
+                        <td>${payrollDateTime(run.generatedAt)}</td>
+                        <td><button type="button" class="btn btn-light" onclick="viewPayrollRun(${id})">View Details</button></td>
+                    </tr>`;
+                }).join("");
+
+                payrollSetMessage("Payroll history loaded.");
+            } catch (error) {
+                table.innerHTML = `<tr><td colspan="6" class="empty">${escapeHtml(error.message)}</td></tr>`;
+                payrollSetMessage("Unable to load payroll history.", true);
+            }
+        }
+
+        async function generateMonthlyPayroll() {
+            const period = document.getElementById("payrollPeriod")?.value;
+            const button = document.getElementById("payrollGenerateButton");
+
+            if (!period || !/^\d{4}-\d{2}$/.test(period)) {
+                payrollSetMessage("Please select a valid payroll month.", true);
+                return;
+            }
+
+            const [year, month] = period.split("-").map(Number);
+            if (month < 1 || month > 12 || year < 2000 || year > 2100) {
+                payrollSetMessage("Please select a valid payroll month.", true);
+                return;
+            }
+
+            if (!window.confirm(
+                `Generate payroll for ${payrollMonthLabel(year, month)}? ` +
+                "An existing payroll run for this month cannot be generated again."
+            )) return;
+
+            button.disabled = true;
+            payrollSetMessage("Generating payroll. Please wait...");
+            try {
+                const run = await api(
+                    `/api/admin/payroll/runs?year=${year}&month=${month}`,
+                    { method: "POST" }
+                );
+                payrollSetMessage(
+                    `Generated ${payrollMonthLabel(year, month)}: ` +
+                    `${run.employeeCount ?? 0} employees; ${run.reviewRequiredCount ?? 0} require review.`
+                );
+                await loadPayrollRuns();
+                await viewPayrollRun(Number(run.id));
+            } catch (error) {
+                payrollSetMessage(error.message || "Unable to generate payroll.", true);
+            } finally {
+                button.disabled = false;
+            }
+        }
+
+        async function viewPayrollRun(runId) {
+            const details = document.getElementById("payrollRunDetails");
+            const id = Number(runId);
+            if (!Number.isSafeInteger(id) || id <= 0) return;
+
+            details.innerHTML = '<p class="text-muted">Loading payroll details...</p>';
+            try {
+                const result = await api(`/api/admin/payroll/runs/${id}`);
+                const run = result?.run;
+                const records = Array.isArray(result?.records) ? result.records : [];
+                if (!run) throw new Error("Payroll run details were not returned.");
+
+                const reviewCount = records.filter(item => item.reviewRequired).length;
+                details.innerHTML = `
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+                        <div>
+                            <h3>Payroll Details — ${escapeHtml(payrollMonthLabel(run.payrollYear, run.payrollMonth))}</h3>
+                            <p class="text-muted">Generated ${payrollDateTime(run.generatedAt)}</p>
+                        </div>
+                        ${payrollStatusBadge(run.status)}
+                    </div>
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:14px 0">
+                        <div class="dashboard-card"><small>Employees</small><h3>${records.length}</h3></div>
+                        <div class="dashboard-card"><small>Review required</small><h3>${reviewCount}</h3></div>
+                        <div class="dashboard-card"><small>Without review</small><h3>${records.length - reviewCount}</h3></div>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead><tr>
+                                <th>Employee</th><th>Status</th><th>Basic</th><th>Earnings</th>
+                                <th>Deductions</th><th>Gross</th><th>Unpaid Leave</th>
+                                <th>Payable Days</th><th>Net Salary</th>
+                            </tr></thead>
+                            <tbody>
+                                ${records.map(record => {
+                                    const review = Boolean(record.reviewRequired);
+                                    return `<tr>
+                                        <td><strong>${escapeHtml(record.employeeName || "—")}</strong>
+                                            <div class="text-muted">${escapeHtml(record.employeeId || "—")} · ${escapeHtml(record.department || "—")}</div></td>
+                                        <td>${payrollStatusBadge(record.calculationStatus, review)}</td>
+                                        <td>${payrollMoney(record.basicAmount)}</td>
+                                        <td>${payrollMoney(record.earningAmount)}</td>
+                                        <td>${payrollMoney(record.deductionAmount)}</td>
+                                        <td>${payrollMoney(record.grossAmount)}</td>
+                                        <td>${payrollMoney(record.unpaidLeaveDeduction)}</td>
+                                        <td>${escapeHtml(record.payableDays ?? "—")} / ${escapeHtml(record.scheduledWorkingDays ?? "—")}</td>
+                                        <td>${review || record.netAmount == null
+                                            ? '<strong>Withheld — Review required</strong>'
+                                            : `<strong>${payrollMoney(record.netAmount)}</strong>`}</td>
+                                    </tr>
+                                    ${review ? `<tr><td colspan="9" style="white-space:normal">
+                                        <strong>Admin review:</strong>
+                                        ${escapeHtml(record.reviewReason || "Investigation required before final net salary can be calculated.")}
+                                    </td></tr>` : ""}`;
+                                }).join("") || '<tr><td colspan="9" class="empty">No employee records found.</td></tr>'}
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="text-muted">Net salary remains withheld for review-required records. This screen does not yet support recalculation after an issue is resolved.</p>`;
+                details.scrollIntoView({ behavior: "smooth", block: "start" });
+            } catch (error) {
+                details.innerHTML = `<p role="alert">${escapeHtml(error.message || "Unable to load payroll details.")}</p>`;
+            }
+        }
+
+
+</script>
 </body>
 </html>

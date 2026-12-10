@@ -5,6 +5,8 @@ import com.attendance.repository.EmployeeRepository;
 import com.attendance.repository.AttendanceSessionRepository;
 import com.attendance.repository.ExpenseRepository;
 import com.attendance.repository.LeaveRequestRepository;
+import com.attendance.repository.PayrollRecordRepository;
+import com.attendance.entity.PayrollRecord;
 import com.attendance.service.NotificationService;
 import com.attendance.service.EmployeeFileService;
 import com.attendance.service.TaskService;
@@ -28,6 +30,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ContentDisposition;
 import org.springframework.web.multipart.MultipartFile;
 import com.attendance.service.EmployeeFileService.FileDownload;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
@@ -44,6 +47,7 @@ public class EmployeeController {
     private final AttendanceSessionRepository attendanceRepository;
     private final ExpenseRepository expenseRepository;
     private final LeaveRequestRepository leaveRepository;
+    private final PayrollRecordRepository payrollRecordRepository;
     private final NotificationService notificationService;
     private final EmployeeFileService employeeFileService;
     private final TaskService taskService;
@@ -51,6 +55,7 @@ public class EmployeeController {
     public EmployeeController(EmployeeRepository employeeRepository, PasswordEncoder passwordEncoder,
             AttendanceSessionRepository attendanceRepository, ExpenseRepository expenseRepository,
             LeaveRequestRepository leaveRepository,
+            PayrollRecordRepository payrollRecordRepository,
             NotificationService notificationService,
             EmployeeFileService employeeFileService,
             TaskService taskService) {
@@ -59,6 +64,7 @@ public class EmployeeController {
         this.attendanceRepository = attendanceRepository;
         this.expenseRepository = expenseRepository;
         this.leaveRepository = leaveRepository;
+        this.payrollRecordRepository = payrollRecordRepository;
         this.notificationService = notificationService;
         this.employeeFileService = employeeFileService;
         this.taskService = taskService;
@@ -73,9 +79,9 @@ public class EmployeeController {
 	public ResponseEntity<?> addEmployee(@RequestBody EmployeeRequest request) {
 
 		if (isBlank(request.employeeId()) || isBlank(request.username()) || isBlank(request.password())
-				|| isBlank(request.name())) {
+				|| isBlank(request.name()) || request.joiningDate() == null) {
 			return ResponseEntity.badRequest()
-					.body(Map.of("message", "Employee ID, username, name and password are required."));
+					.body(Map.of("message", "Employee ID, username, name, password and joining date are required."));
 		}
 
 		if (request.password().length() < 8) {
@@ -97,6 +103,16 @@ public class EmployeeController {
 		employee.setPhone(request.phone());
 		employee.setDepartment(request.department());
 		employee.setDesignation(request.designation());
+               employee.setJoiningDate(request.joiningDate().atStartOfDay());
+
+		if (request.lastWorkingDate() != null
+				&& employee.getJoiningDate() != null
+				&& request.lastWorkingDate().isBefore(request.joiningDate())) {
+			return ResponseEntity.badRequest().body(
+					Map.of("message", "Last working date cannot be earlier than the joining date."));
+		}
+		employee.setLastWorkingDate(request.lastWorkingDate());
+
 		employee.setRole("EMPLOYEE");
 		employee.setActive(true);
 		employee.setCreatedAt(LocalDateTime.now(ZoneId.of("Asia/Kolkata")));
@@ -163,7 +179,28 @@ public class EmployeeController {
 			employee.setEmail(request.email());
 			employee.setPhone(request.phone());
 			employee.setDepartment(request.department());
-			employee.setDesignation(request.designation());
+			                        employee.setDesignation(request.designation());
+                        LocalDate joiningDate = request.joiningDate() != null
+                                ? request.joiningDate()
+                                : employee.getJoiningDate() == null
+                                        ? null : employee.getJoiningDate().toLocalDate();
+
+                        if (joiningDate == null) {
+                                return ResponseEntity.badRequest().body(
+                                        Map.of("message", "Please enter the employee's actual joining date."));
+                        }
+
+                        if (request.joiningDate() != null) {
+                               employee.setJoiningDate(request.joiningDate().atStartOfDay());
+                        }
+
+                        if (request.lastWorkingDate() != null
+                                && request.lastWorkingDate().isBefore(joiningDate)) {
+                                return ResponseEntity.badRequest().body(
+                                        Map.of("message", "Last working date cannot be earlier than the joining date."));
+                        }
+
+                        employee.setLastWorkingDate(request.lastWorkingDate());
 
 			employeeRepository.save(employee);
 
@@ -251,6 +288,15 @@ public class EmployeeController {
         // Detach notifications before deleting the employee to avoid FK violations.
         notificationService.detachEmployeeNotifications(id);
 
+        // Preserve payroll history while detaching the employee account.
+        List<PayrollRecord> payrollRecords =
+                payrollRecordRepository.findByEmployee_Id(id);
+        for (PayrollRecord record : payrollRecords) {
+            record.setEmployee(null);
+        }
+        payrollRecordRepository.saveAll(payrollRecords);
+        payrollRecordRepository.flush();
+
         employeeRepository.delete(employee);
         employeeRepository.flush();
         return ResponseEntity.ok(Map.of(
@@ -305,25 +351,34 @@ public class EmployeeController {
     }
 
     private Map<String, Object> toResponse(Employee employee) {
-		return Map.of("id", employee.getId(), "employeeId", employee.getEmployeeId(), "username",
-				employee.getUsername(), "name", employee.getName(), "email",
-				employee.getEmail() == null ? "" : employee.getEmail(), "phone",
-				employee.getPhone() == null ? "" : employee.getPhone(), "department",
-				employee.getDepartment() == null ? "" : employee.getDepartment(), "designation",
-				employee.getDesignation() == null ? "" : employee.getDesignation(), "role", employee.getRole(),
-				"active", employee.isActive());
-	}
+        return Map.ofEntries(
+                Map.entry("id", employee.getId()),
+                Map.entry("employeeId", employee.getEmployeeId()),
+                Map.entry("username", employee.getUsername()),
+                Map.entry("name", employee.getName()),
+                Map.entry("email", employee.getEmail() == null ? "" : employee.getEmail()),
+                Map.entry("phone", employee.getPhone() == null ? "" : employee.getPhone()),
+                Map.entry("department", employee.getDepartment() == null ? "" : employee.getDepartment()),
+                Map.entry("designation", employee.getDesignation() == null ? "" : employee.getDesignation()),
+                Map.entry("role", employee.getRole()),
+                Map.entry("active", employee.isActive()),
+                Map.entry("joiningDate", employee.getJoiningDate() == null
+                        ? "" : employee.getJoiningDate().toLocalDate().toString()),
+                Map.entry("lastWorkingDate", employee.getLastWorkingDate() == null
+                        ? "" : employee.getLastWorkingDate().toString())
+        );
+}
 
-	private boolean isBlank(String value) {
+        private boolean isBlank(String value) {
 		return value == null || value.isBlank();
 	}
 
 	public record EmployeeRequest(String employeeId, String username, String password, String name, String email,
-			String phone, String department, String designation) {
+			String phone, String department, String designation, LocalDate joiningDate, LocalDate lastWorkingDate) {
 	}
 
 	public record EmployeeUpdateRequest(String username, String name, String email, String phone, String department,
-			String designation) {
+			String designation, LocalDate joiningDate, LocalDate lastWorkingDate) {
 	}
 
 	public record PasswordResetRequest(String newPassword) {
