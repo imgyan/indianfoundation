@@ -606,6 +606,7 @@ leave requests, expense claims, and workforce records efficiently.<br><br>
                             <div><label>Phone</label><input id="newPhone"></div>
                             <div><label>Department</label><input id="newDepartment"></div>
                             <div><label>Designation</label><input id="newDesignation"></div>
+                            <div><label for="newJoiningDate">Joining Date *</label><input type="date" id="newJoiningDate" required></div>
                         </div>
                         <div id="formMessage" class="message"></div>
                         <div class="form-actions">
@@ -5586,6 +5587,7 @@ function showSection(sectionId, element) {
 
 
 				document.getElementById("newDesignation").value = employee.designation;
+                                document.getElementById("newJoiningDate").value = employee.joiningDate ? employee.joiningDate.substring(0, 10) : "";
 
 
 
@@ -5674,7 +5676,7 @@ function showSection(sectionId, element) {
 
 
 					designation: document.getElementById("newDesignation").value.trim(),
-                                        joiningDate: document.getElementById("newJoiningDate").value || null
+                                        joiningDate: document.getElementById("newJoiningDate").value ? document.getElementById("newJoiningDate").value + "T00:00:00" : null
 
 
 
