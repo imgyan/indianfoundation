@@ -87,15 +87,15 @@ public class PayrollRecord {
 
     // Historical calculation inputs, serialized as JSON by the service.
     @Lob
-    @Column(name = "salary_snapshot")
+    @Column(name = "salary_snapshot", columnDefinition = "LONGTEXT")
     private String salarySnapshot;
 
     @Lob
-    @Column(name = "attendance_snapshot")
+    @Column(name = "attendance_snapshot", columnDefinition = "LONGTEXT")
     private String attendanceSnapshot;
 
     @Lob
-    @Column(name = "leave_snapshot")
+    @Column(name = "leave_snapshot", columnDefinition = "LONGTEXT")
     private String leaveSnapshot;
 
     @Column(name = "calculated_at", nullable = false)

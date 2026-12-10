@@ -1092,8 +1092,22 @@ leave requests, expense claims, and workforce records efficiently.<br><br>
 
                     <div class="dashboard-card">
                         <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
-                            <h3>Employee Salary Structures</h3>
+                            <div>
+                                <h3>Employee Salary Structures</h3>
+                                <p style="margin:4px 0 0;color:var(--text-muted)">View each employee's latest salary and revision history.</p>
+                            </div>
                             <button type="button" class="btn" onclick="loadSalarySection()">Refresh list</button>
+                        </div>
+                        <div style="margin:16px 0">
+                            <input
+                                id="salaryStructureSearch"
+                                type="search"
+                                placeholder="Search by employee name, ID, department or designation..."
+                                aria-label="Search employee salary structures"
+                                oninput="filterSalaryStructures()"
+                                style="width:100%;max-width:520px;padding:12px 14px;border:1px solid var(--border-color);border-radius:10px;background:var(--card-bg);color:var(--text-color)"
+                            >
+                            <p id="salaryStructureCount" style="margin:8px 0 0;color:var(--text-muted)" aria-live="polite"></p>
                         </div>
                         <div id="salaryStructureList">
                             <p>Loading salary structures...</p>
@@ -5138,23 +5152,33 @@ function salaryMoney(value, currency = "INR") {
 }
 
 function renderSalaryStructure(structure) {
-    const revisions = Array.isArray(structure.revisions) ? structure.revisions : [];
+    const revisions = Array.isArray(structure.revisions) ? [...structure.revisions] : [];
 
     if (!revisions.length) {
         return `<p>No salary revisions are available.</p>`;
     }
 
-    const history = revisions.map(revision => {
+    revisions.sort((a, b) => {
+        const dateA = String(a.effectiveFrom || "");
+        const dateB = String(b.effectiveFrom || "");
+        if (dateA !== dateB) return dateB.localeCompare(dateA);
+        return (Number(b.revisionNumber) || 0) - (Number(a.revisionNumber) || 0);
+    });
+
+    const renderRevision = (revision, latest = false) => {
         const components = Array.isArray(revision.components) ? revision.components : [];
         const componentHtml = components.length
-            ? `<ul>${components.map(component =>
+            ? `<ul style="padding-left:20px">${components.map(component =>
                 `<li>${escapeHtml(component.name)} (${escapeHtml(component.componentType)}): ${salaryMoney(component.amount, revision.currency)}</li>`
               ).join("")}</ul>`
             : "<p>No additional components.</p>";
 
         return `
-            <div class="dashboard-card" style="margin-top:12px">
-                <h4>Revision ${Number(revision.revisionNumber) || "—"}</h4>
+            <div style="padding:14px;margin-top:10px;border:1px solid var(--border-color);border-radius:10px">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+                    <strong>Revision ${Number(revision.revisionNumber) || "—"}</strong>
+                    ${latest ? '<span style="padding:4px 9px;border-radius:20px;background:var(--primary-color);color:white;font-size:12px">Latest revision</span>' : ""}
+                </div>
                 <p><strong>Effective from:</strong> ${escapeHtml(revision.effectiveFrom || "—")}</p>
                 <p><strong>Effective to:</strong> ${escapeHtml(revision.effectiveTo || "Current")}</p>
                 <p><strong>Calculation:</strong> ${escapeHtml(revision.calculationMethod || "—").replaceAll("_", " ")}</p>
@@ -5163,20 +5187,75 @@ function renderSalaryStructure(structure) {
                 <strong>Components</strong>
                 ${componentHtml}
             </div>`;
-    }).join("");
+    };
 
-    return history;
+    return `
+        <div style="padding:14px;border-radius:12px;background:var(--bg-secondary,transparent);border:1px solid var(--border-color)">
+            <p style="margin:0 0 6px;color:var(--text-muted);font-size:13px">Latest salary revision</p>
+            <h3 style="margin:0 0 8px">${salaryMoney(revisions[0].baseAmount, revisions[0].currency)}</h3>
+            <p style="margin:0"><strong>Effective from:</strong> ${escapeHtml(revisions[0].effectiveFrom || "—")}</p>
+            <p style="margin:4px 0 0"><strong>Calculation:</strong> ${escapeHtml(revisions[0].calculationMethod || "—").replaceAll("_", " ")}</p>
+        </div>
+        <details style="margin-top:12px">
+            <summary style="cursor:pointer;font-weight:600;padding:8px 0">
+                View all ${revisions.length} salary revision(s)
+            </summary>
+            ${revisions.map((revision, index) => renderRevision(revision, index === 0)).join("")}
+        </details>`;
 }
 
 function salaryStructureCard(structure) {
     return `
-        <div class="dashboard-card" style="margin-bottom:16px">
-            <h3>${escapeHtml(structure.employeeName || "Employee")}</h3>
-            <p><strong>Employee ID:</strong> ${escapeHtml(structure.employeeId || "—")}</p>
-            <p><strong>Department:</strong> ${escapeHtml(structure.department || "—")}</p>
-            <p><strong>Designation:</strong> ${escapeHtml(structure.designation || "—")}</p>
-            <h4>Salary revision history</h4>
+        <article class="dashboard-card" style="margin:0;min-width:0;border:1px solid var(--border-color);border-radius:14px">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap">
+                <div>
+                    <h3 style="margin:0 0 6px">${escapeHtml(structure.employeeName || "Employee")}</h3>
+                    <p style="margin:0;color:var(--text-muted)">${escapeHtml(structure.employeeId || "—")}</p>
+                </div>
+                <span style="font-size:12px;padding:5px 9px;border-radius:20px;border:1px solid var(--border-color)">
+                    ${Array.isArray(structure.revisions) ? structure.revisions.length : 0} revision(s)
+                </span>
+            </div>
+            <div style="display:flex;gap:8px 16px;flex-wrap:wrap;margin:14px 0">
+                <span><strong>Department:</strong> ${escapeHtml(structure.department || "—")}</span>
+                <span><strong>Designation:</strong> ${escapeHtml(structure.designation || "—")}</span>
+            </div>
             ${renderSalaryStructure(structure)}
+        </article>`;
+}
+
+function filterSalaryStructures() {
+    const list = document.getElementById("salaryStructureList");
+    const search = document.getElementById("salaryStructureSearch");
+    const count = document.getElementById("salaryStructureCount");
+    if (!list) return;
+
+    const query = String(search?.value || "").trim().toLowerCase();
+    const filtered = salaryStructures.filter(structure => {
+        const searchable = [
+            structure.employeeName,
+            structure.employeeId,
+            structure.department,
+            structure.designation
+        ].filter(Boolean).join(" ").toLowerCase();
+
+        return searchable.includes(query);
+    });
+
+    if (count) {
+        count.textContent = `Showing ${filtered.length} of ${salaryStructures.length} employee salary structure(s)`;
+    }
+
+    if (!filtered.length) {
+        list.innerHTML = salaryStructures.length
+            ? "<p>No employees match your search.</p>"
+            : "<p>No salary structures have been created yet.</p>";
+        return;
+    }
+
+    list.innerHTML = `
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px">
+            ${filtered.map(salaryStructureCard).join("")}
         </div>`;
 }
 
@@ -5722,9 +5801,7 @@ async function loadSalarySection() {
             }
 
             if (list) {
-                list.innerHTML = salaryStructures.length
-                    ? salaryStructures.map(salaryStructureCard).join("")
-                    : "<p>No salary structures have been created yet.</p>";
+                filterSalaryStructures();
             }
 
             toggleSalaryMode();
