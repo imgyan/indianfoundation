@@ -1,7 +1,6 @@
 package com.attendance.entity;
 
 import jakarta.persistence.*;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
@@ -38,14 +37,7 @@ public class Employee {
 	private String profilePhotoFileName;
 
 	private LocalDateTime joiningDate;
-
-
-	// Inclusive final date of employment; null means currently employed.
-
-	@Column(name = "last_working_date")
-
-	private LocalDate lastWorkingDate;
-	// ADMIN or EMPLOYEE
+// ADMIN or EMPLOYEE
 	@Column(nullable = false)
 	private String role = "EMPLOYEE";
 
@@ -151,19 +143,6 @@ public class Employee {
 
 	public void setJoiningDate(LocalDateTime joiningDate) {
 		this.joiningDate = joiningDate;
-	}
-
-	public LocalDate getLastWorkingDate() {
-
-	    return lastWorkingDate;
-
-	}
-
-
-	public void setLastWorkingDate(LocalDate lastWorkingDate) {
-
-	    this.lastWorkingDate = lastWorkingDate;
-
 	}
 
 
