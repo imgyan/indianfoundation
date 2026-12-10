@@ -984,6 +984,14 @@ leave requests, expense claims, and workforce records efficiently.<br><br>
                     <div id="mySalaryDetails" aria-live="polite">
                         <p>Open this section to load your salary information.</p>
                     </div>
+
+                    <div class="dashboard-card" style="margin-top: 20px;">
+                        <h3>My Payslips</h3>
+                        <p>Download your monthly payslip after payroll approval.</p>
+                        <div id="myPayslips" aria-live="polite">
+                            <p>Open this section to load your payslips.</p>
+                        </div>
+                    </div>
                 </div>
 
                 <div id="salaryAdminPanel" class="hidden">
@@ -5837,6 +5845,77 @@ async function saveSalaryAttendancePolicy(event) {
 }
 
 
+
+async function loadMyPayslips() {
+    const container = document.getElementById("myPayslips");
+    if (!container) return;
+
+    container.textContent = "Loading your approved payslips...";
+
+    try {
+        const payslips = await api("/api/employee/payslips");
+        container.replaceChildren();
+
+        if (!Array.isArray(payslips) || payslips.length === 0) {
+            const empty = document.createElement("p");
+            empty.textContent = "No approved payslips are available yet.";
+            container.appendChild(empty);
+            return;
+        }
+
+        const table = document.createElement("table");
+        table.className = "data-table";
+
+        const thead = document.createElement("thead");
+        const headerRow = document.createElement("tr");
+
+        ["Payroll period", "Gross salary", "Net salary", "Download"].forEach(label => {
+            const th = document.createElement("th");
+            th.textContent = label;
+            headerRow.appendChild(th);
+        });
+
+        thead.appendChild(headerRow);
+        table.appendChild(thead);
+
+        const tbody = document.createElement("tbody");
+        const money = value => new Intl.NumberFormat("en-IN", {
+            style: "currency",
+            currency: "INR",
+            minimumFractionDigits: 2
+        }).format(Number(value || 0));
+
+        payslips.forEach(payslip => {
+            const row = document.createElement("tr");
+
+            const periodCell = document.createElement("td");
+            periodCell.textContent = payslip.period || `${payslip.month}/${payslip.year}`;
+
+            const grossCell = document.createElement("td");
+            grossCell.textContent = money(payslip.grossAmount);
+
+            const netCell = document.createElement("td");
+            netCell.textContent = money(payslip.netAmount);
+
+            const downloadCell = document.createElement("td");
+            const link = document.createElement("a");
+            link.href = `/api/employee/payslips/${encodeURIComponent(payslip.id)}/pdf`;
+            link.className = "btn btn-primary";
+            link.textContent = "Download PDF";
+            link.setAttribute("aria-label", `Download payslip for ${payslip.period || "this period"}`);
+            downloadCell.appendChild(link);
+
+            row.append(periodCell, grossCell, netCell, downloadCell);
+            tbody.appendChild(row);
+        });
+
+        table.appendChild(tbody);
+        container.appendChild(table);
+    } catch (error) {
+        container.textContent = `Unable to load your payslips: ${error.message}`;
+    }
+}
+
 async function loadSalarySection() {
     const employeePanel = document.getElementById("salaryEmployeePanel");
     const adminPanel = document.getElementById("salaryAdminPanel");
@@ -5913,6 +5992,8 @@ async function loadSalarySection() {
                 : `Unable to load your salary information: ${error.message}`;
         }
     }
+
+    await loadMyPayslips();
 }
 
 async function saveSalaryStructure(event) {
