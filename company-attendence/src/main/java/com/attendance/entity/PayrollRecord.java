@@ -82,6 +82,9 @@ public class PayrollRecord {
     @Column(name = "review_reason", length = 2000)
     private String reviewReason;
 
+    @Column(name = "exclusion_reason", length = 500)
+    private String exclusionReason;
+
     // Historical calculation inputs, serialized as JSON by the service.
     @Lob
     @Column(name = "salary_snapshot")
@@ -191,6 +194,11 @@ public class PayrollRecord {
     public String getReviewReason() { return reviewReason; }
     public void setReviewReason(String value) { reviewReason = value; }
 
+    public String getExclusionReason() { return exclusionReason; }
+    public void setExclusionReason(String value) {
+        exclusionReason = value;
+    }
+
     public String getSalarySnapshot() { return salarySnapshot; }
     public void setSalarySnapshot(String value) { salarySnapshot = value; }
 
@@ -203,4 +211,7 @@ public class PayrollRecord {
     public void setLeaveSnapshot(String value) { leaveSnapshot = value; }
 
     public LocalDateTime getCalculatedAt() { return calculatedAt; }
+    public void setCalculatedAt(LocalDateTime value) {
+        calculatedAt = value;
+    }
 }

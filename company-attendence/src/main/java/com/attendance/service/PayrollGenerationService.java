@@ -145,6 +145,7 @@ public class PayrollGenerationService {
         for (Employee employee : employees) {
             PayrollRecord record = calculateEmployee(
                     run,
+                    null,
                     employee,
                     monthStart,
                     monthEnd,
@@ -164,13 +165,143 @@ public class PayrollGenerationService {
 
         run.setEmployeeCount(employees.size());
         run.setReviewRequiredCount(reviewCount);
-        run.setStatus("CALCULATED");
+        run.setStatus(reviewCount > 0
+                ? "REVIEW_REQUIRED"
+                : "CALCULATED");
+
+        return runRepository.save(run);
+    }
+
+    public PayrollRun recalculate(Long runId) {
+        PayrollRun run = runRepository.findById(runId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("Payroll run not found."));
+
+        if ("APPROVED".equalsIgnoreCase(run.getStatus())) {
+            throw new IllegalStateException(
+                    "Approved payroll cannot be recalculated.");
+        }
+
+        YearMonth period = YearMonth.of(
+                run.getPayrollYear(), run.getPayrollMonth());
+
+        LocalDate monthStart = period.atDay(1);
+        LocalDate monthEnd = period.atEndOfMonth();
+
+        Set<DayOfWeek> weeklyOffs = loadWeeklyOffs();
+        Set<LocalDate> holidays = new HashSet<>();
+
+        holidayRepository
+                .findByHolidayDateBetweenAndActiveTrueOrderByHolidayDateAsc(
+                        monthStart, monthEnd)
+                .forEach(h -> holidays.add(h.getHolidayDate()));
+
+        List<LocalDate> scheduledDates = datesBetween(monthStart, monthEnd)
+                .stream()
+                .filter(d -> !weeklyOffs.contains(d.getDayOfWeek()))
+                .filter(d -> !holidays.contains(d))
+                .toList();
+
+        if (scheduledDates.isEmpty()) {
+            throw new IllegalStateException(
+                    "This month has no scheduled payable working days.");
+        }
+
+        BigDecimal monthlyScheduledDays =
+                BigDecimal.valueOf(scheduledDates.size());
+
+        AttendanceSalaryPolicyResponse attendancePolicy =
+                policyService.getAttendancePolicy();
+
+        Map<String, LeaveSalaryPolicyResponse> leavePolicies =
+                new HashMap<>();
+
+        for (LeaveSalaryPolicyResponse policy :
+                policyService.getLeavePolicies()) {
+            leavePolicies.put(normalize(policy.leaveType()), policy);
+        }
+
+        List<Employee> employees = employeeRepository.findAll()
+                .stream()
+                .filter(e -> e != null
+                        && "EMPLOYEE".equalsIgnoreCase(e.getRole())
+                        && hasText(e.getEmployeeId()))
+                .filter(e -> overlapsEmployment(e, monthStart, monthEnd))
+                .sorted(Comparator.comparing(Employee::getEmployeeId))
+                .toList();
+
+        Map<String, Employee> employeesByCode = new HashMap<>();
+        employees.forEach(e ->
+                employeesByCode.put(e.getEmployeeId().trim(), e));
+
+        Map<String, Map<LocalDate, DayData>> attendance =
+                loadAttendance(
+                        monthStart, monthEnd, employeesByCode,
+                        attendancePolicy);
+
+        List<PayrollRecord> existingRecords =
+                recordRepository
+                        .findByPayrollRun_IdOrderByEmployeeNameSnapshotAsc(
+                                runId);
+
+        Map<String, PayrollRecord> recordsByEmployeeCode = new HashMap<>();
+        for (PayrollRecord record : existingRecords) {
+            if (hasText(record.getEmployeeIdSnapshot())) {
+                recordsByEmployeeCode.put(
+                        record.getEmployeeIdSnapshot().trim(), record);
+            }
+        }
+
+        int reviewCount = 0;
+
+        for (Employee employee : employees) {
+            String employeeCode = employee.getEmployeeId().trim();
+
+            PayrollRecord existing =
+                    recordsByEmployeeCode.remove(employeeCode);
+
+            PayrollRecord record = calculateEmployee(
+                    run,
+                    existing,
+                    employee,
+                    monthStart,
+                    monthEnd,
+                    monthlyScheduledDays,
+                    scheduledDates,
+                    attendance.getOrDefault(employeeCode, Map.of()),
+                    leavePolicies,
+                    attendancePolicy);
+
+            recordRepository.save(record);
+
+            if (record.isReviewRequired()) {
+                reviewCount++;
+            }
+        }
+
+        // Preserve records for employees who are no longer eligible.
+        for (PayrollRecord excluded : recordsByEmployeeCode.values()) {
+            excluded.setCalculationStatus("EXCLUDED");
+            excluded.setReviewRequired(false);
+            excluded.setReviewReason(null);
+            excluded.setNetAmount(null);
+            excluded.setExclusionReason(
+                    "Employee is no longer eligible for this payroll period after source-data correction.");
+            recordRepository.save(excluded);
+        }
+
+        run.setEmployeeCount(employees.size());
+        run.setReviewRequiredCount(reviewCount);
+        run.setStatus(reviewCount > 0
+                ? "REVIEW_REQUIRED"
+                : "CALCULATED");
 
         return runRepository.save(run);
     }
 
     private PayrollRecord calculateEmployee(
             PayrollRun run,
+            PayrollRecord existingRecord,
             Employee employee,
             LocalDate monthStart,
             LocalDate monthEnd,
@@ -180,8 +311,14 @@ public class PayrollGenerationService {
             Map<String, LeaveSalaryPolicyResponse> leavePolicies,
             AttendanceSalaryPolicyResponse attendancePolicy) {
 
-        PayrollRecord record = new PayrollRecord();
+        PayrollRecord record = existingRecord == null
+                ? new PayrollRecord()
+                : existingRecord;
+
         record.setPayrollRun(run);
+        record.setCalculatedAt(LocalDateTime.now(
+                java.time.ZoneId.of("Asia/Kolkata")));
+        record.setExclusionReason(null);
         record.setEmployee(employee);
         record.setEmployeeIdSnapshot(employee.getEmployeeId());
         record.setEmployeeNameSnapshot(employee.getName());

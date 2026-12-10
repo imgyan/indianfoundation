@@ -22,5 +22,6 @@ public record PayrollRecordResponse(
         BigDecimal payableDays,
         boolean reviewRequired,
         String reviewReason,
+        String exclusionReason,
         LocalDateTime calculatedAt
 ) {}

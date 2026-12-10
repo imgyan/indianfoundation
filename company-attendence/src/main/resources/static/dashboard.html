@@ -8095,19 +8095,162 @@ function showSection(sectionId, element) {
             }
         }
 
+
+        function payrollRecordStatusBadge(status, review = false) {
+            if (String(status || "").toUpperCase() === "EXCLUDED") {
+                return '<span class="status-badge rejected">Excluded</span>';
+            }
+            return payrollStatusBadge(status, review);
+        }
+
+        async function payrollRunAction(runId, action) {
+            const isApproval = action === "approve";
+            const label = isApproval ? "approve" : "recalculate";
+
+            const reason = window.prompt(
+                isApproval
+                    ? "Enter the reason for approving this payroll run:"
+                    : "Enter the reason for recalculating this payroll run:"
+            );
+
+            if (reason === null) return;
+
+            const trimmedReason = reason.trim();
+            if (!trimmedReason) {
+                payrollSetMessage("A reason is required.", true);
+                return;
+            }
+            if (trimmedReason.length > 2000) {
+                payrollSetMessage("The reason must not exceed 2000 characters.", true);
+                return;
+            }
+
+            const confirmation = isApproval
+                ? "Approve this payroll run? Approved payroll will be locked against recalculation."
+                : "Recalculate this payroll run using the latest attendance, leave and salary data?";
+
+            if (!window.confirm(confirmation)) return;
+
+            const buttons = document.querySelectorAll(
+                `#payrollRunDetails button[data-payroll-run-action="${runId}"]`
+            );
+            buttons.forEach(button => button.disabled = true);
+
+            payrollSetMessage(
+                isApproval ? "Approving payroll..." : "Recalculating payroll..."
+            );
+
+            try {
+                const result = await api(
+                    `/api/admin/payroll/runs/${runId}/${label}`,
+                    {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ reason: trimmedReason })
+                    }
+                );
+
+                payrollSetMessage(
+                    isApproval
+                        ? "Payroll approved successfully."
+                        : "Payroll recalculated successfully. Review the refreshed employee records."
+                );
+
+                await loadPayrollRuns();
+                await viewPayrollRun(Number(result.id || runId));
+            } catch (error) {
+                payrollSetMessage(
+                    error.message || `Unable to ${label} payroll.`,
+                    true
+                );
+                buttons.forEach(button => button.disabled = false);
+            }
+        }
+
+        async function viewPayrollAudit(runId) {
+            const container = document.getElementById("payrollAuditHistory");
+            if (!container) return;
+
+            container.innerHTML = '<p class="text-muted">Loading audit history...</p>';
+
+            try {
+                const entries = await api(`/api/admin/payroll/runs/${runId}/audit`);
+                const audit = Array.isArray(entries) ? entries : [];
+
+                container.innerHTML = `
+                    <h4 style="margin-top:18px">Payroll Audit History</h4>
+                    ${audit.length ? `
+                        <div class="table-wrap">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Date & Time</th>
+                                        <th>Action</th>
+                                        <th>Admin</th>
+                                        <th>Status Change</th>
+                                        <th>Reason</th>
+                                        <th>Details</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${audit.map(entry => `
+                                        <tr>
+                                            <td>${payrollDateTime(entry.createdAt)}</td>
+                                            <td>${payrollRecordStatusBadge(entry.action)}</td>
+                                            <td>
+                                                <strong>${escapeHtml(entry.actorName || "—")}</strong>
+                                                <div class="text-muted">${escapeHtml(entry.actorEmployeeId || "—")}</div>
+                                            </td>
+                                            <td>
+                                                ${escapeHtml(entry.previousStatus || "—")}
+                                                →
+                                                ${escapeHtml(entry.newStatus || "—")}
+                                            </td>
+                                            <td style="white-space:normal;min-width:180px">
+                                                ${escapeHtml(entry.reason || "—")}
+                                            </td>
+                                            <td style="white-space:normal;min-width:180px">
+                                                ${escapeHtml(entry.details || "—")}
+                                            </td>
+                                        </tr>
+                                    `).join("")}
+                                </tbody>
+                            </table>
+                        </div>
+                    ` : '<p class="text-muted">No audit entries found for this payroll run.</p>'}`;
+            } catch (error) {
+                container.innerHTML =
+                    `<p role="alert">${escapeHtml(error.message || "Unable to load audit history.")}</p>`;
+            }
+        }
+
         async function viewPayrollRun(runId) {
             const details = document.getElementById("payrollRunDetails");
             const id = Number(runId);
             if (!Number.isSafeInteger(id) || id <= 0) return;
 
             details.innerHTML = '<p class="text-muted">Loading payroll details...</p>';
+
             try {
                 const result = await api(`/api/admin/payroll/runs/${id}`);
                 const run = result?.run;
                 const records = Array.isArray(result?.records) ? result.records : [];
+
                 if (!run) throw new Error("Payroll run details were not returned.");
 
-                const reviewCount = records.filter(item => item.reviewRequired).length;
+                const included = records.filter(
+                    item => String(item.calculationStatus || "").toUpperCase() !== "EXCLUDED"
+                );
+                const excluded = records.length - included.length;
+                const reviewCount = included.filter(item => item.reviewRequired).length;
+                const readyCount = included.filter(
+                    item => !item.reviewRequired && item.netAmount != null
+                ).length;
+                const canApprove = included.length > 0 && included.every(
+                    item => !item.reviewRequired && item.netAmount != null
+                );
+                const isApproved = String(run.status || "").toUpperCase() === "APPROVED";
+
                 details.innerHTML = `
                     <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
                         <div>
@@ -8116,47 +8259,108 @@ function showSection(sectionId, element) {
                         </div>
                         ${payrollStatusBadge(run.status)}
                     </div>
+
                     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:14px 0">
-                        <div class="dashboard-card"><small>Employees</small><h3>${records.length}</h3></div>
+                        <div class="dashboard-card"><small>Included employees</small><h3>${included.length}</h3></div>
                         <div class="dashboard-card"><small>Review required</small><h3>${reviewCount}</h3></div>
-                        <div class="dashboard-card"><small>Without review</small><h3>${records.length - reviewCount}</h3></div>
+                        <div class="dashboard-card"><small>Ready for approval</small><h3>${readyCount}</h3></div>
+                        <div class="dashboard-card"><small>Excluded</small><h3>${excluded}</h3></div>
                     </div>
+
+                    <div style="display:flex;gap:10px;flex-wrap:wrap;margin:16px 0">
+                        ${!isApproved ? `
+                            <button type="button" class="btn"
+                                data-payroll-run-action="${id}"
+                                onclick="payrollRunAction(${id}, 'recalculate')">
+                                ↻ Recalculate Payroll
+                            </button>
+                            <button type="button" class="btn"
+                                data-payroll-run-action="${id}"
+                                onclick="payrollRunAction(${id}, 'approve')"
+                                ${canApprove ? "" : 'disabled title="Resolve all included employee reviews and recalculate before approval."'}>
+                                ✓ Approve Payroll
+                            </button>
+                        ` : '<span class="status-badge approved">Approved — locked</span>'}
+                        <button type="button" class="btn btn-light"
+                            onclick="viewPayrollAudit(${id})">
+                            View Audit History
+                        </button>
+                    </div>
+
+                    ${!isApproved ? `
+                        <p class="text-muted">
+                            Fix source data in Attendance, Leave or Salary Management before recalculating.
+                            Recalculation refreshes employee calculations; it does not allow manual salary overrides.
+                            Approval is available only when every included employee has a final net salary.
+                        </p>
+                    ` : '<p class="text-muted">This payroll run is approved and locked against ordinary recalculation.</p>'}
+
                     <div class="table-wrap">
                         <table>
-                            <thead><tr>
-                                <th>Employee</th><th>Status</th><th>Basic</th><th>Earnings</th>
-                                <th>Deductions</th><th>Gross</th><th>Unpaid Leave</th>
-                                <th>Payable Days</th><th>Net Salary</th>
-                            </tr></thead>
+                            <thead>
+                                <tr>
+                                    <th>Employee</th><th>Status</th><th>Basic</th><th>Earnings</th>
+                                    <th>Deductions</th><th>Gross</th><th>Unpaid Leave</th>
+                                    <th>Payable Days</th><th>Net Salary</th>
+                                </tr>
+                            </thead>
                             <tbody>
                                 ${records.map(record => {
                                     const review = Boolean(record.reviewRequired);
-                                    return `<tr>
-                                        <td><strong>${escapeHtml(record.employeeName || "—")}</strong>
-                                            <div class="text-muted">${escapeHtml(record.employeeId || "—")} · ${escapeHtml(record.department || "—")}</div></td>
-                                        <td>${payrollStatusBadge(record.calculationStatus, review)}</td>
-                                        <td>${payrollMoney(record.basicAmount)}</td>
-                                        <td>${payrollMoney(record.earningAmount)}</td>
-                                        <td>${payrollMoney(record.deductionAmount)}</td>
-                                        <td>${payrollMoney(record.grossAmount)}</td>
-                                        <td>${payrollMoney(record.unpaidLeaveDeduction)}</td>
-                                        <td>${escapeHtml(record.payableDays ?? "—")} / ${escapeHtml(record.scheduledWorkingDays ?? "—")}</td>
-                                        <td>${review || record.netAmount == null
-                                            ? '<strong>Withheld — Review required</strong>'
-                                            : `<strong>${payrollMoney(record.netAmount)}</strong>`}</td>
-                                    </tr>
-                                    ${review ? `<tr><td colspan="9" style="white-space:normal">
-                                        <strong>Admin review:</strong>
-                                        ${escapeHtml(record.reviewReason || "Investigation required before final net salary can be calculated.")}
-                                    </td></tr>` : ""}`;
+                                    const isExcluded =
+                                        String(record.calculationStatus || "").toUpperCase() === "EXCLUDED";
+
+                                    let explanation = "";
+                                    if (isExcluded) {
+                                        explanation = record.exclusionReason || "This employee is no longer eligible for this payroll period.";
+                                    } else if (review) {
+                                        explanation = record.reviewReason || "Investigation required before final net salary can be calculated.";
+                                    }
+
+                                    return `
+                                        <tr>
+                                            <td>
+                                                <strong>${escapeHtml(record.employeeName || "—")}</strong>
+                                                <div class="text-muted">
+                                                    ${escapeHtml(record.employeeId || "—")} ·
+                                                    ${escapeHtml(record.department || "—")}
+                                                </div>
+                                            </td>
+                                            <td>${payrollRecordStatusBadge(record.calculationStatus, review)}</td>
+                                            <td>${isExcluded ? "—" : payrollMoney(record.basicAmount)}</td>
+                                            <td>${isExcluded ? "—" : payrollMoney(record.earningAmount)}</td>
+                                            <td>${isExcluded ? "—" : payrollMoney(record.deductionAmount)}</td>
+                                            <td>${isExcluded ? "—" : payrollMoney(record.grossAmount)}</td>
+                                            <td>${isExcluded ? "—" : payrollMoney(record.unpaidLeaveDeduction)}</td>
+                                            <td>${escapeHtml(record.payableDays ?? "—")} / ${escapeHtml(record.scheduledWorkingDays ?? "—")}</td>
+                                            <td>${isExcluded
+                                                ? '<strong>Excluded</strong>'
+                                                : review || record.netAmount == null
+                                                    ? '<strong>Withheld — Review required</strong>'
+                                                    : `<strong>${payrollMoney(record.netAmount)}</strong>`}
+                                            </td>
+                                        </tr>
+                                        ${explanation ? `
+                                            <tr>
+                                                <td colspan="9" style="white-space:normal">
+                                                    <strong>${isExcluded ? "Exclusion reason:" : "Admin review:"}</strong>
+                                                    ${escapeHtml(explanation)}
+                                                </td>
+                                            </tr>
+                                        ` : ""}
+                                    `;
                                 }).join("") || '<tr><td colspan="9" class="empty">No employee records found.</td></tr>'}
                             </tbody>
                         </table>
                     </div>
-                    <p class="text-muted">Net salary remains withheld for review-required records. This screen does not yet support recalculation after an issue is resolved.</p>`;
+
+                    <div id="payrollAuditHistory" style="margin-top:20px"></div>
+                `;
+
                 details.scrollIntoView({ behavior: "smooth", block: "start" });
             } catch (error) {
-                details.innerHTML = `<p role="alert">${escapeHtml(error.message || "Unable to load payroll details.")}</p>`;
+                details.innerHTML =
+                    `<p role="alert">${escapeHtml(error.message || "Unable to load payroll details.")}</p>`;
             }
         }
 
