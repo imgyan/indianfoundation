@@ -264,6 +264,89 @@
         #profile .employee-files-card > button {width:100%}
       }
 
+
+      /* Salary Management — modern primary action buttons */
+      #salarySaveButton,
+      #salaryHolidaySaveButton,
+      #salaryAttendanceSaveButton {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 9px;
+          min-height: 46px;
+          padding: 12px 21px;
+          border: 1px solid var(--accent-primary);
+          border-radius: 12px;
+          background: var(--accent-primary);
+          color: #fff;
+          font-family: inherit;
+          font-size: 13px;
+          font-weight: 800;
+          letter-spacing: .15px;
+          line-height: 1.2;
+          cursor: pointer;
+          box-shadow: 0 5px 14px rgba(37, 99, 235, .18);
+          transition: transform .16s ease, box-shadow .16s ease,
+                      filter .16s ease, opacity .16s ease;
+      }
+
+      #salarySaveButton::before {
+          content: "▣";
+          font-size: 16px;
+      }
+
+      #salaryHolidaySaveButton::before {
+          content: "＋";
+          font-size: 18px;
+          line-height: 1;
+      }
+
+      #salaryAttendanceSaveButton::before {
+          content: "✓";
+          font-size: 17px;
+          font-weight: 900;
+      }
+
+      #salarySaveButton:hover:not(:disabled),
+      #salaryHolidaySaveButton:hover:not(:disabled),
+      #salaryAttendanceSaveButton:hover:not(:disabled) {
+          filter: brightness(.96);
+          transform: translateY(-2px);
+          box-shadow: 0 8px 19px rgba(37, 99, 235, .24);
+      }
+
+      #salarySaveButton:active:not(:disabled),
+      #salaryHolidaySaveButton:active:not(:disabled),
+      #salaryAttendanceSaveButton:active:not(:disabled) {
+          transform: translateY(0);
+          box-shadow: 0 3px 8px rgba(37, 99, 235, .16);
+      }
+
+      #salarySaveButton:focus-visible,
+      #salaryHolidaySaveButton:focus-visible,
+      #salaryAttendanceSaveButton:focus-visible {
+          outline: 3px solid color-mix(in srgb, var(--accent-primary) 35%, transparent);
+          outline-offset: 3px;
+      }
+
+      #salarySaveButton:disabled,
+      #salaryHolidaySaveButton:disabled,
+      #salaryAttendanceSaveButton:disabled {
+          opacity: .62;
+          cursor: wait;
+          transform: none;
+          box-shadow: none;
+      }
+
+      @media (max-width: 600px) {
+          #salarySaveButton,
+          #salaryHolidaySaveButton,
+          #salaryAttendanceSaveButton {
+              width: 100%;
+              min-height: 48px;
+          }
+      }
+
     </style>
 
 <style>
