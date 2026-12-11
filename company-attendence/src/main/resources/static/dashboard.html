@@ -345,7 +345,7 @@
                                 <strong>Notifications</strong>
                                 <small id="notificationPanelSubtitle">Your latest updates</small>
                             </div>
-                            <button type="button" class="notification-read-all"
+                            <button type="button" id="notificationReadAll" class="notification-read-all"
                                     onclick="markAllNotificationsRead()">Mark all read</button>
                         </div>
                         <div id="notificationList" class="notification-list">
@@ -6176,6 +6176,32 @@ function showSection(sectionId, element) {
                     return "other";
                 }
 
+                function notificationCategoryIcon(category) {
+                    const icons = {
+                        announcements: "📢",
+                        leave: "📅",
+                        expenses: "💳",
+                        attendance: "🕒",
+                        tasks: "✓",
+                        other: "🔔"
+                    };
+                    return icons[category] || icons.other;
+                }
+
+                function formatNotificationDate(value) {
+                    if (!value) return "Date unavailable";
+                    const date = new Date(value);
+                    if (Number.isNaN(date.getTime())) return "Date unavailable";
+
+                    return new Intl.DateTimeFormat(undefined, {
+                        day: "2-digit",
+                        month: "short",
+                        year: "numeric",
+                        hour: "numeric",
+                        minute: "2-digit"
+                    }).format(date);
+                }
+
                 function renderNotificationHistory() {
                     const list = document.getElementById("notificationHistoryList");
                     if (!list) return;
@@ -6206,39 +6232,68 @@ function showSection(sectionId, element) {
                         return;
                     }
 
-                    list.innerHTML = filtered.map(item => {
-                        const id = Number(item.id);
-                        if (!Number.isSafeInteger(id) || id <= 0) return "";
+                    const today = new Date();
+                    const yesterday = new Date(today);
+                    yesterday.setDate(today.getDate() - 1);
 
-                        const unread = !item.read && !item.readAt;
-                        const referenceId = item.referenceId == null ? null : Number(item.referenceId);
-                        const safeReferenceId = Number.isSafeInteger(referenceId) && referenceId > 0 ? referenceId : "null";
-                        const referenceType = notificationEscape(item.referenceType || "");
+                    const dateKey = date => `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+                    const todayKey = dateKey(today);
+                    const yesterdayKey = dateKey(yesterday);
+                    const groups = new Map([
+                        ["Today", []],
+                        ["Yesterday", []],
+                        ["Earlier", []]
+                    ]);
+
+                    filtered.forEach(item => {
                         const date = item.createdAt ? new Date(item.createdAt) : null;
-                        const validDate = date && !Number.isNaN(date.getTime());
-                        const fullDate = validDate ? date.toLocaleString() : "Date unavailable";
-                        const relativeDate = validDate
-                            ? new Intl.RelativeTimeFormat(undefined, { numeric: "auto" }).format(
-                                Math.round((date.getTime() - Date.now()) / 60000), "minute"
-                              )
-                            : "";
+                        const key = date && !Number.isNaN(date.getTime()) ? dateKey(date) : "";
+                        const group = key === todayKey ? "Today" : key === yesterdayKey ? "Yesterday" : "Earlier";
+                        groups.get(group).push(item);
+                    });
 
-                        return `
-                            <button type="button"
-                                    class="notification-history-card ${unread ? "unread" : ""}"
-                                    onclick="openNotification(${id}, '${referenceType}', ${safeReferenceId})">
-                                <span class="notification-history-indicator">${unread ? "●" : "○"}</span>
-                                <span class="notification-history-card-body">
-                                    <span class="notification-history-card-top">
-                                        <strong>${notificationEscape(item.title || "Notification")}</strong>
-                                        <span class="notification-history-category">${notificationEscape(notificationHistoryCategoryOf(item))}</span>
-                                    </span>
-                                    <span class="notification-history-message">${notificationEscape(item.message || "")}</span>
-                                    <span class="notification-history-date" title="${notificationEscape(fullDate)}">${notificationEscape(relativeDate)} · ${notificationEscape(fullDate)}</span>
-                                </span>
-                                ${unread ? '<span class="notification-history-new">NEW</span>' : ""}
-                            </button>`;
-                    }).join("");
+                    list.innerHTML = Array.from(groups.entries())
+                        .filter(([, groupItems]) => groupItems.length)
+                        .map(([groupName, groupItems]) => `
+                            <section class="notification-feed-group" aria-label="${groupName} notifications">
+                                <h3 class="notification-feed-heading">${groupName}</h3>
+                                ${groupItems.map(item => {
+                                    const id = Number(item.id);
+                                    if (!Number.isSafeInteger(id) || id <= 0) return "";
+
+                                    const unread = !item.read && !item.readAt;
+                                    const referenceId = item.referenceId == null ? null : Number(item.referenceId);
+                                    const safeReferenceId = Number.isSafeInteger(referenceId) && referenceId > 0 ? referenceId : "null";
+                                    const referenceType = notificationEscape(item.referenceType || "");
+                                    const date = item.createdAt ? new Date(item.createdAt) : null;
+                                    const validDate = date && !Number.isNaN(date.getTime());
+                                    const fullDate = validDate ? formatNotificationDate(item.createdAt) : "Date unavailable";
+                                    const relativeDate = validDate
+                                        ? new Intl.RelativeTimeFormat(undefined, { numeric: "auto" }).format(
+                                            Math.round((date.getTime() - Date.now()) / 60000), "minute"
+                                          )
+                                        : "Date unavailable";
+                                    const categoryName = notificationHistoryCategoryOf(item);
+
+                                    return `
+                                        <button type="button"
+                                                class="notification-history-card ${unread ? "unread" : "read"}"
+                                                aria-label="${unread ? "Unread: " : ""}${notificationEscape(item.title || "Notification")}"
+                                                onclick="openNotification(${id}, '${referenceType}', ${safeReferenceId})">
+                                            <span class="notification-history-icon" aria-hidden="true">${notificationCategoryIcon(categoryName)}</span>
+                                            <span class="notification-history-card-body">
+                                                <span class="notification-history-card-top">
+                                                    <strong>${notificationEscape(item.title || "Notification")}</strong>
+                                                    <span class="notification-history-category">${notificationEscape(categoryName)}</span>
+                                                </span>
+                                                <span class="notification-history-message">${notificationEscape(item.message || "")}</span>
+                                                <span class="notification-history-date" title="${notificationEscape(fullDate)}">${notificationEscape(relativeDate)} · ${notificationEscape(fullDate)}</span>
+                                            </span>
+                                            ${unread ? '<span class="notification-history-new">NEW</span>' : ""}
+                                        </button>`;
+                                }).join("")}
+                            </section>
+                        `).join("");
                 }
 
                 function renderNotifications(items) {
@@ -6261,15 +6316,14 @@ function showSection(sectionId, element) {
                         const safeReferenceId = Number.isSafeInteger(referenceId) && referenceId > 0
                             ? referenceId
                             : "null";
-                        const date = item.createdAt
-                            ? new Date(item.createdAt).toLocaleString()
-                            : "";
+                        const date = formatNotificationDate(item.createdAt);
+                        const category = notificationHistoryCategoryOf(item);
 
                         return `
                             <button type="button"
                                     class="notification-item ${unread ? "unread" : ""}"
                                     onclick="openNotification(${id}, '${notificationEscape(item.referenceType || "")}', ${safeReferenceId})">
-                                <span class="notification-item-dot">${unread ? "●" : "○"}</span>
+                                <span class="notification-item-icon" aria-hidden="true">${notificationCategoryIcon(category)}</span>
                                 <span class="notification-item-content">
                                     <strong>${notificationEscape(item.title || "Notification")}</strong>
                                     <span>${notificationEscape(item.message || "")}</span>
@@ -6295,6 +6349,9 @@ function showSection(sectionId, element) {
                             : (results[0]?.notifications || []);
 
                         const count = Number(results[1]?.unreadCount || 0);
+                        const readAllButton = document.getElementById("notificationReadAll");
+                        if (readAllButton) readAllButton.hidden = count <= 0;
+
                         const badge = document.getElementById("notificationUnreadCount");
 
                         if (badge) {
@@ -6304,9 +6361,11 @@ function showSection(sectionId, element) {
 
                         const subtitle = document.getElementById("notificationPanelSubtitle");
                         if (subtitle) {
-                            subtitle.textContent = count
+                            subtitle.textContent = count > 0
                                 ? `${count} unread notification(s)`
-                                : "You're all caught up";
+                                : items.length > 0
+                                    ? `All caught up · ${items.length} notification(s)`
+                                    : "No notifications yet";
                         }
 
                         notificationHistoryItems = items;
