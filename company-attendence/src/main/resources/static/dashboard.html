@@ -6146,6 +6146,37 @@ function showSection(sectionId, element) {
                     }).format(date);
                 }
 
+                function notificationDisplayMessage(item, category) {
+                    const original = String(item.message || "").trim();
+                    if (!original) return "";
+
+                    let message = original;
+
+                    // Remove a duplicated employee identifier at the beginning.
+                    message = message.replace(
+                        /^[A-Za-z0-9._ -]{1,40}\s*\([^)]{1,40}\)\s*:?\s*/i,
+                        ""
+                    );
+
+                    // Avoid repeating the action already communicated by the title.
+                    if (category === "expenses") {
+                        message = message.replace(
+                            /^submitted an expense claim\s*:\s*/i,
+                            "Claim details: "
+                        );
+                    } else if (category === "leave") {
+                        message = message.replace(
+                            /^submitted a leave request\s*:\s*/i,
+                            "Leave details: "
+                        );
+                    } else if (category === "announcements") {
+                        message = message.replace(/^announcement\s*:\s*/i, "");
+                    }
+
+                    message = message.trim();
+                    return message || original;
+                }
+
                 function renderNotifications(items) {
                     const list = document.getElementById("notificationList");
                     if (!list) return;
@@ -6247,6 +6278,10 @@ function showSection(sectionId, element) {
 
                                     const category =
                                         notificationCategoryOf(item);
+                                    const displayMessage =
+                                        notificationDisplayMessage(item, category);
+                                    const originalMessage =
+                                        notificationEscape(item.message || "");
 
                                     return `
                                         <button type="button"
@@ -6259,9 +6294,13 @@ function showSection(sectionId, element) {
                                                 <span class="notification-history-card-top">
                                                     <strong>${notificationEscape(item.title || "Notification")}</strong>
                                                 </span>
-                                                <span class="notification-history-message">${notificationEscape(item.message || "")}</span>
-                                                <span class="notification-history-date"
-                                                      title="${notificationEscape(fullDate)}">${notificationEscape(relativeDate)} · ${notificationEscape(category)}</span>
+                                                <span class="notification-history-message"
+                                                      title="${originalMessage}">${notificationEscape(displayMessage)}</span>
+                                                <span class="notification-history-meta">
+                                                    <span class="notification-history-category-label">${notificationEscape(category)}</span>
+                                                    <span class="notification-history-date"
+                                                          title="${notificationEscape(fullDate)}">${notificationEscape(relativeDate)}</span>
+                                                </span>
                                             </span>
                                             ${unread ? '<span class="notification-history-new">NEW</span>' : ""}
                                         </button>`;
