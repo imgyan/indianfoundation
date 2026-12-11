@@ -6285,11 +6285,13 @@ function showSection(sectionId, element) {
 
                                     return `
                                         <button type="button"
-                                                class="notification-history-card ${unread ? "unread" : "read"}"
+                                                class="notification-history-card category-${category} ${unread ? "unread" : "read"}"
                                                 aria-label="${unread ? "Unread: " : ""}${notificationEscape(item.title || "Notification")}"
                                                 onclick="openNotification(${id}, '${referenceType}', ${safeReferenceId})">
                                             <span class="notification-history-icon"
-                                                  aria-hidden="true">${notificationCategoryIcon(category)}</span>
+                                                  aria-hidden="true">
+                                                <span>${notificationCategoryIcon(category)}</span>
+                                            </span>
                                             <span class="notification-history-card-body">
                                                 <span class="notification-history-card-top">
                                                     <strong>${notificationEscape(item.title || "Notification")}</strong>
