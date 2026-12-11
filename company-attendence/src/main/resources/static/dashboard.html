@@ -293,7 +293,6 @@
             <div class="nav-title">MAIN MENU</div>
             <nav class="nav">
                 <a class="active" onclick="showSection('overview',this)">▦ &nbsp; Dashboard</a>
-                <a id="notificationHistoryMenu" onclick="showSection('notificationHistory',this);loadNotifications()">🔔 &nbsp; Notification History</a>
                 <a id="employeeMenu" onclick="showSection('employees',this)">♙ &nbsp; Employees</a>
                 <a onclick="showSection('attendance',this)">◷ &nbsp; Attendance</a>
                 <a onclick="showSection('leave',this)">▣ &nbsp; Leave Management</a>
@@ -350,12 +349,6 @@
                         </div>
                         <div id="notificationList" class="notification-list">
                             <div class="notification-empty">Loading notifications...</div>
-                        </div>
-                        <div class="notification-panel-footer">
-                            <button type="button"
-                                    onclick="closeNotificationPanel();showSection('notificationHistory',document.getElementById('notificationHistoryMenu'));loadNotifications()">
-                                View all notifications →
-                            </button>
                         </div>
                     </div>
                 </div>
@@ -961,53 +954,6 @@ leave requests, expense claims, and workforce records efficiently.<br><br>
                 <p id="fileWorkflowMessage" role="status" aria-live="polite"></p>
             </section>
 
-            <section id="notificationHistory" class="page-section hidden">
-                <div class="section-header">
-                    <h2>Notification History</h2>
-                    <p>View and manage your attendance, leave, expense and other updates.</p>
-                </div>
-
-                <div class="notification-history-stats">
-                    <div class="dashboard-card">
-                        <span>Total notifications</span>
-                        <strong id="notificationHistoryTotal">0</strong>
-                    </div>
-                    <div class="dashboard-card">
-                        <span>Unread</span>
-                        <strong id="notificationHistoryUnread">0</strong>
-                    </div>
-                    <div class="dashboard-card">
-                        <span>Read</span>
-                        <strong id="notificationHistoryRead">0</strong>
-                    </div>
-                </div>
-
-                <div class="dashboard-card">
-                    <div class="notification-history-toolbar">
-                        <input id="notificationHistorySearch" type="search" oninput="renderNotificationHistory()"
-                               placeholder="Search notifications..."
-                               aria-label="Search notifications">
-                        <select id="notificationHistoryStatus" aria-label="Filter by read status" onchange="renderNotificationHistory()">
-                            <option value="all">All notifications</option>
-                            <option value="unread">Unread</option>
-                            <option value="read">Read</option>
-                        </select>
-                        <select id="notificationHistoryCategory" aria-label="Filter by category" onchange="renderNotificationHistory()">
-                            <option value="all">All categories</option>
-                            <option value="leave">Leave</option>
-                            <option value="expenses">Expenses</option>
-                            <option value="attendance">Attendance</option>
-                            <option value="tasks">Tasks</option>
-                            <option value="announcements">Announcements</option>
-                            <option value="other">Other</option>
-                        </select>
-                    </div>
-                    <div id="notificationHistoryList" class="notification-history-list"
-                         aria-live="polite">
-                        <div class="notification-empty">Loading notifications...</div>
-                    </div>
-                </div>
-            </section>
         </div>
     </main>
 </div>
@@ -5043,7 +4989,6 @@ function showSection(sectionId, element) {
 
 				taskManagement: "Task Management",
                                 fileWorkflow: "Employee File Workflow",
-                                notificationHistory: "Notification History"
 			};
 
 
@@ -6162,9 +6107,8 @@ function showSection(sectionId, element) {
                 }
 
 
-                let notificationHistoryItems = [];
 
-                function notificationHistoryCategoryOf(item) {
+                function notificationCategoryOf(item) {
                     const type = String(item.referenceType || item.type || "").toUpperCase();
                     const text = `${item.title || ""} ${item.message || ""}`.toLowerCase();
 
@@ -6202,100 +6146,6 @@ function showSection(sectionId, element) {
                     }).format(date);
                 }
 
-                function renderNotificationHistory() {
-                    const list = document.getElementById("notificationHistoryList");
-                    if (!list) return;
-
-                    const items = Array.isArray(notificationHistoryItems) ? notificationHistoryItems : [];
-                    const unreadCount = items.filter(item => !item.read && !item.readAt).length;
-
-                    document.getElementById("notificationHistoryTotal").textContent = String(items.length);
-                    document.getElementById("notificationHistoryUnread").textContent = String(unreadCount);
-                    document.getElementById("notificationHistoryRead").textContent = String(items.length - unreadCount);
-
-                    const search = (document.getElementById("notificationHistorySearch")?.value || "").trim().toLowerCase();
-                    const status = document.getElementById("notificationHistoryStatus")?.value || "all";
-                    const category = document.getElementById("notificationHistoryCategory")?.value || "all";
-
-                    const filtered = items.filter(item => {
-                        const unread = !item.read && !item.readAt;
-                        if (status === "unread" && !unread) return false;
-                        if (status === "read" && unread) return false;
-                        if (category !== "all" && notificationHistoryCategoryOf(item) !== category) return false;
-
-                        const haystack = `${item.title || ""} ${item.message || ""} ${item.referenceType || ""}`.toLowerCase();
-                        return !search || haystack.includes(search);
-                    });
-
-                    if (!filtered.length) {
-                        list.innerHTML = '<div class="notification-empty">No notifications match these filters.</div>';
-                        return;
-                    }
-
-                    const today = new Date();
-                    const yesterday = new Date(today);
-                    yesterday.setDate(today.getDate() - 1);
-
-                    const dateKey = date => `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
-                    const todayKey = dateKey(today);
-                    const yesterdayKey = dateKey(yesterday);
-                    const groups = new Map([
-                        ["Today", []],
-                        ["Yesterday", []],
-                        ["Earlier", []]
-                    ]);
-
-                    filtered.forEach(item => {
-                        const date = item.createdAt ? new Date(item.createdAt) : null;
-                        const key = date && !Number.isNaN(date.getTime()) ? dateKey(date) : "";
-                        const group = key === todayKey ? "Today" : key === yesterdayKey ? "Yesterday" : "Earlier";
-                        groups.get(group).push(item);
-                    });
-
-                    list.innerHTML = Array.from(groups.entries())
-                        .filter(([, groupItems]) => groupItems.length)
-                        .map(([groupName, groupItems]) => `
-                            <section class="notification-feed-group" aria-label="${groupName} notifications">
-                                <h3 class="notification-feed-heading">${groupName}</h3>
-                                ${groupItems.map(item => {
-                                    const id = Number(item.id);
-                                    if (!Number.isSafeInteger(id) || id <= 0) return "";
-
-                                    const unread = !item.read && !item.readAt;
-                                    const referenceId = item.referenceId == null ? null : Number(item.referenceId);
-                                    const safeReferenceId = Number.isSafeInteger(referenceId) && referenceId > 0 ? referenceId : "null";
-                                    const referenceType = notificationEscape(item.referenceType || "");
-                                    const date = item.createdAt ? new Date(item.createdAt) : null;
-                                    const validDate = date && !Number.isNaN(date.getTime());
-                                    const fullDate = validDate ? formatNotificationDate(item.createdAt) : "Date unavailable";
-                                    const relativeDate = validDate
-                                        ? new Intl.RelativeTimeFormat(undefined, { numeric: "auto" }).format(
-                                            Math.round((date.getTime() - Date.now()) / 60000), "minute"
-                                          )
-                                        : "Date unavailable";
-                                    const categoryName = notificationHistoryCategoryOf(item);
-
-                                    return `
-                                        <button type="button"
-                                                class="notification-history-card ${unread ? "unread" : "read"}"
-                                                aria-label="${unread ? "Unread: " : ""}${notificationEscape(item.title || "Notification")}"
-                                                onclick="openNotification(${id}, '${referenceType}', ${safeReferenceId})">
-                                            <span class="notification-history-icon" aria-hidden="true">${notificationCategoryIcon(categoryName)}</span>
-                                            <span class="notification-history-card-body">
-                                                <span class="notification-history-card-top">
-                                                    <strong>${notificationEscape(item.title || "Notification")}</strong>
-                                                    <span class="notification-history-category">${notificationEscape(categoryName)}</span>
-                                                </span>
-                                                <span class="notification-history-message">${notificationEscape(item.message || "")}</span>
-                                                <span class="notification-history-date" title="${notificationEscape(fullDate)}">${notificationEscape(relativeDate)} · ${notificationEscape(fullDate)}</span>
-                                            </span>
-                                            ${unread ? '<span class="notification-history-new">NEW</span>' : ""}
-                                        </button>`;
-                                }).join("")}
-                            </section>
-                        `).join("");
-                }
-
                 function renderNotifications(items) {
                     const list = document.getElementById("notificationList");
                     if (!list) return;
@@ -6305,35 +6155,110 @@ function showSection(sectionId, element) {
                         return;
                     }
 
-                    list.innerHTML = items.slice(0, 5).map(item => {
-                        const id = Number(item.id);
-                        if (!Number.isSafeInteger(id) || id <= 0) return "";
+                    // Newest notifications first, without modifying the API response array.
+                    const sortedItems = [...items].sort((a, b) => {
+                        const aTime = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+                        const bTime = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+                        return (Number.isFinite(bTime) ? bTime : 0)
+                             - (Number.isFinite(aTime) ? aTime : 0);
+                    });
 
-                        const unread = !item.read && !item.readAt;
-                        const referenceId = item.referenceId == null
-                            ? null
-                            : Number(item.referenceId);
-                        const safeReferenceId = Number.isSafeInteger(referenceId) && referenceId > 0
-                            ? referenceId
-                            : "null";
-                        const date = formatNotificationDate(item.createdAt);
-                        const category = notificationHistoryCategoryOf(item);
+                    const today = new Date();
+                    const yesterday = new Date(today);
+                    yesterday.setDate(today.getDate() - 1);
 
-                        return `
-                            <button type="button"
-                                    class="notification-item ${unread ? "unread" : ""}"
-                                    onclick="openNotification(${id}, '${notificationEscape(item.referenceType || "")}', ${safeReferenceId})">
-                                <span class="notification-item-icon" aria-hidden="true">${notificationCategoryIcon(category)}</span>
-                                <span class="notification-item-content">
-                                    <strong>${notificationEscape(item.title || "Notification")}</strong>
-                                    <span>${notificationEscape(item.message || "")}</span>
-                                    <small>${notificationEscape(date)}</small>
-                                </span>
-                            </button>`;
-                    }).join("");
+                    const dateKey = date =>
+                        `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+
+                    const todayKey = dateKey(today);
+                    const yesterdayKey = dateKey(yesterday);
+
+                    const groups = new Map([
+                        ["Today", []],
+                        ["Yesterday", []],
+                        ["Earlier", []]
+                    ]);
+
+                    sortedItems.forEach(item => {
+                        const date = item.createdAt ? new Date(item.createdAt) : null;
+                        const validDate = date && !Number.isNaN(date.getTime());
+                        const key = validDate ? dateKey(date) : "";
+                        const group = key === todayKey
+                            ? "Today"
+                            : key === yesterdayKey
+                                ? "Yesterday"
+                                : "Earlier";
+                        groups.get(group).push(item);
+                    });
+
+                    list.innerHTML = Array.from(groups.entries())
+                        .filter(([, groupItems]) => groupItems.length)
+                        .map(([groupName, groupItems]) => `
+                            <section class="notification-feed-group"
+                                     aria-label="${groupName} notifications">
+                                <h3 class="notification-feed-heading">${groupName}</h3>
+                                ${groupItems.map(item => {
+                                    const id = Number(item.id);
+                                    if (!Number.isSafeInteger(id) || id <= 0) return "";
+
+                                    const unread = !item.read && !item.readAt;
+                                    const referenceId = item.referenceId == null
+                                        ? null
+                                        : Number(item.referenceId);
+                                    const safeReferenceId =
+                                        Number.isSafeInteger(referenceId) && referenceId > 0
+                                            ? referenceId
+                                            : "null";
+
+                                    const referenceType =
+                                        notificationEscape(item.referenceType || "");
+                                    const date = item.createdAt
+                                        ? new Date(item.createdAt)
+                                        : null;
+                                    const validDate =
+                                        date && !Number.isNaN(date.getTime());
+                                    const fullDate = validDate
+                                        ? formatNotificationDate(item.createdAt)
+                                        : "Date unavailable";
+                                    const relativeDate = validDate
+                                        ? new Intl.RelativeTimeFormat(
+                                            undefined, { numeric: "auto" }
+                                          ).format(
+                                            Math.round(
+                                                (date.getTime() - Date.now()) / 60000
+                                            ),
+                                            "minute"
+                                          )
+                                        : "Date unavailable";
+
+                                    const category =
+                                        notificationCategoryOf(item);
+
+                                    return `
+                                        <button type="button"
+                                                class="notification-history-card ${unread ? "unread" : "read"}"
+                                                aria-label="${unread ? "Unread: " : ""}${notificationEscape(item.title || "Notification")}"
+                                                onclick="openNotification(${id}, '${referenceType}', ${safeReferenceId})">
+                                            <span class="notification-history-icon"
+                                                  aria-hidden="true">${notificationCategoryIcon(category)}</span>
+                                            <span class="notification-history-card-body">
+                                                <span class="notification-history-card-top">
+                                                    <strong>${notificationEscape(item.title || "Notification")}</strong>
+                                                    <span class="notification-history-category">${notificationEscape(category)}</span>
+                                                </span>
+                                                <span class="notification-history-message">${notificationEscape(item.message || "")}</span>
+                                                <span class="notification-history-date"
+                                                      title="${notificationEscape(fullDate)}">${notificationEscape(relativeDate)} · ${notificationEscape(fullDate)}</span>
+                                            </span>
+                                            ${unread ? '<span class="notification-history-new">NEW</span>' : ""}
+                                        </button>`;
+                                }).join("")}
+                            </section>
+                        `).join("");
 
                     if (!list.innerHTML.trim()) {
-                        list.innerHTML = '<div class="notification-empty">No notifications to display.</div>';
+                        list.innerHTML =
+                            '<div class="notification-empty">No notifications to display.</div>';
                     }
                 }
 
@@ -6368,9 +6293,7 @@ function showSection(sectionId, element) {
                                     : "No notifications yet";
                         }
 
-                        notificationHistoryItems = items;
                         renderNotifications(items);
-                        renderNotificationHistory();
                     } catch (error) {
                         console.warn("Unable to load notifications:", error);
                         const list = document.getElementById("notificationList");
