@@ -3162,3 +3162,188 @@ tr:hover td {
         transform: none;
     }
 }
+
+/* Notification Center - clean grouped design */
+.notification-filter-tabs {
+    display: flex;
+    gap: 6px;
+    padding: 10px 14px 8px;
+    border-bottom: 1px solid var(--border-color);
+    background: var(--bg-surface);
+}
+
+.notification-filter-tab {
+    padding: 7px 15px;
+    border: 1px solid transparent;
+    border-radius: 20px;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.notification-filter-tab:hover {
+    background: var(--bg-surface-hover);
+}
+
+.notification-filter-tab.active {
+    border-color: var(--border-color);
+    background: var(--bg-surface-alt);
+    color: var(--text-primary);
+}
+
+#notificationList {
+    padding: 12px;
+}
+
+#notificationList .notification-feed-group {
+    display: grid;
+    gap: 8px;
+    margin: 0 0 17px;
+}
+
+#notificationList .notification-feed-heading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 5px 3px 4px;
+    color: var(--text-secondary);
+    font-size: 11px;
+    font-weight: 750;
+    letter-spacing: .02em;
+    text-transform: none;
+}
+
+#notificationList .notification-feed-heading::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--border-color);
+}
+
+#notificationList .notification-history-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+    width: 100%;
+    padding: 12px !important;
+    border: 1px solid var(--border-color);
+    border-radius: 13px !important;
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    text-align: left;
+    box-shadow: none !important;
+    transition: background .15s ease, border-color .15s ease;
+}
+
+#notificationList .notification-history-card:hover {
+    transform: none;
+    border-color: var(--accent-primary);
+    background: var(--bg-surface-hover);
+    box-shadow: none !important;
+}
+
+#notificationList .notification-history-card.unread {
+    border-color: var(--border-strong);
+    border-left: 3px solid var(--accent-primary) !important;
+    background: var(--bg-accent-soft);
+}
+
+#notificationList .notification-history-icon {
+    flex: 0 0 36px;
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--border-color);
+    border-radius: 11px;
+    background: var(--bg-surface-alt);
+    color: var(--text-primary);
+    font-size: 16px;
+    box-shadow: none;
+}
+
+#notificationList .notification-history-card-body {
+    min-width: 0;
+    flex: 1;
+    display: grid;
+    gap: 5px;
+}
+
+#notificationList .notification-history-card-top strong {
+    color: var(--text-primary);
+    font-size: 12px;
+    font-weight: 750;
+    line-height: 1.4;
+}
+
+#notificationList .notification-history-message {
+    color: var(--text-secondary);
+    font-size: 11px;
+    line-height: 1.5;
+    -webkit-line-clamp: 2;
+}
+
+#notificationList .notification-history-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 7px;
+}
+
+#notificationList .notification-history-category-label {
+    padding: 3px 7px;
+    border: 1px solid var(--border-color);
+    border-radius: 20px;
+    background: var(--bg-surface-alt);
+    color: var(--text-secondary);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0;
+    text-transform: capitalize;
+}
+
+#notificationList .notification-history-date {
+    color: var(--text-muted);
+    font-size: 10px;
+    font-weight: 500;
+}
+
+#notificationList .notification-history-new {
+    align-self: flex-start;
+    margin-top: 2px;
+    padding: 3px 6px;
+    border-radius: 20px;
+    background: var(--accent-primary);
+    color: #fff;
+    font-size: 8px;
+    font-weight: 800;
+    letter-spacing: .04em;
+    box-shadow: none;
+}
+
+@media (max-width: 760px) {
+    .notification-filter-tabs {
+        padding: 9px 10px 7px;
+    }
+
+    #notificationList {
+        padding: 9px;
+    }
+
+    #notificationList .notification-history-card {
+        gap: 9px;
+        padding: 10px !important;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .notification-filter-tab,
+    #notificationList .notification-history-card {
+        transition: none;
+    }
+}
+
+/* Keep the accent marker exclusive to unread notifications */
+#notificationList .notification-history-card::before {
+    content: none !important;
+}

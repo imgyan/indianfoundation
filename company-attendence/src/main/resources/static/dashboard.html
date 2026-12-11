@@ -347,6 +347,17 @@
                             <button type="button" id="notificationReadAll" class="notification-read-all"
                                     onclick="markAllNotificationsRead()">Mark all read</button>
                         </div>
+                        <div class="notification-filter-tabs" role="tablist"
+                             aria-label="Filter notifications">
+                            <button type="button" class="notification-filter-tab active"
+                                    data-notification-filter="all"
+                                    aria-pressed="true"
+                                    onclick="setNotificationFilter('all')">All</button>
+                            <button type="button" class="notification-filter-tab"
+                                    data-notification-filter="unread"
+                                    aria-pressed="false"
+                                    onclick="setNotificationFilter('unread')">Unread</button>
+                        </div>
                         <div id="notificationList" class="notification-list">
                             <div class="notification-empty">Loading notifications...</div>
                         </div>
@@ -6177,24 +6188,80 @@ function showSection(sectionId, element) {
                     return message || original;
                 }
 
+                let cachedNotifications = [];
+                let notificationFilter = "all";
+
+                function setNotificationFilter(filter) {
+                    if (!["all", "unread"].includes(filter)) return;
+                    notificationFilter = filter;
+                    renderNotifications(cachedNotifications);
+                }
+
                 function renderNotifications(items) {
                     const list = document.getElementById("notificationList");
                     if (!list) return;
 
-                    if (!Array.isArray(items) || items.length === 0) {
-                        list.innerHTML = '<div class="notification-empty">You have no notifications.</div>';
+                    const allItems = Array.isArray(items) ? items : [];
+
+                    document.querySelectorAll("[data-notification-filter]")
+                        .forEach(button => {
+                            const active =
+                                button.dataset.notificationFilter === notificationFilter;
+                            button.classList.toggle("active", active);
+                            button.setAttribute("aria-pressed", String(active));
+                        });
+
+                    const visibleItems = notificationFilter === "unread"
+                        ? allItems.filter(item => !item.read && !item.readAt)
+                        : allItems;
+
+                    if (visibleItems.length === 0) {
+                        list.innerHTML = notificationFilter === "unread"
+                            ? '<div class="notification-empty">You have no unread notifications.</div>'
+                            : '<div class="notification-empty">You have no notifications.</div>';
                         return;
                     }
 
-                    // Newest notifications first, without modifying the API response array.
-                    const sortedItems = [...items].sort((a, b) => {
+                    const sortedItems = [...visibleItems].sort((a, b) => {
                         const aTime = a.createdAt ? new Date(a.createdAt).getTime() : 0;
                         const bTime = b.createdAt ? new Date(b.createdAt).getTime() : 0;
                         return (Number.isFinite(bTime) ? bTime : 0)
                              - (Number.isFinite(aTime) ? aTime : 0);
                     });
 
-                    list.innerHTML = sortedItems.map(item => {
+                    const today = new Date();
+                    today.setHours(0, 0, 0, 0);
+
+                    const yesterday = new Date(today);
+                    yesterday.setDate(yesterday.getDate() - 1);
+
+                    const groups = {
+                        Today: [],
+                        Yesterday: [],
+                        Earlier: []
+                    };
+
+                    sortedItems.forEach(item => {
+                        const date = item.createdAt ? new Date(item.createdAt) : null;
+
+                        if (!date || Number.isNaN(date.getTime())) {
+                            groups.Earlier.push(item);
+                            return;
+                        }
+
+                        const day = new Date(date);
+                        day.setHours(0, 0, 0, 0);
+
+                        if (day.getTime() === today.getTime()) {
+                            groups.Today.push(item);
+                        } else if (day.getTime() === yesterday.getTime()) {
+                            groups.Yesterday.push(item);
+                        } else {
+                            groups.Earlier.push(item);
+                        }
+                    });
+
+                    function renderCard(item) {
                         const id = Number(item.id);
                         if (!Number.isSafeInteger(id) || id <= 0) return "";
 
@@ -6209,14 +6276,12 @@ function showSection(sectionId, element) {
 
                         const referenceType =
                             notificationEscape(item.referenceType || "");
-                        const date = item.createdAt
-                            ? new Date(item.createdAt)
-                            : null;
-                        const validDate =
-                            date && !Number.isNaN(date.getTime());
+                        const date = item.createdAt ? new Date(item.createdAt) : null;
+                        const validDate = date && !Number.isNaN(date.getTime());
                         const fullDate = validDate
                             ? formatNotificationDate(item.createdAt)
                             : "Date unavailable";
+
                         let relativeDate = "Date unavailable";
 
                         if (validDate) {
@@ -6229,9 +6294,7 @@ function showSection(sectionId, element) {
                             );
 
                             if (absMinutes < 60) {
-                                relativeDate = formatter.format(
-                                    diffMinutes, "minute"
-                                );
+                                relativeDate = formatter.format(diffMinutes, "minute");
                             } else if (absMinutes < 1440) {
                                 relativeDate = formatter.format(
                                     Math.round(diffMinutes / 60), "hour"
@@ -6254,8 +6317,7 @@ function showSection(sectionId, element) {
                                     class="notification-history-card category-${category} ${unread ? "unread" : "read"}"
                                     aria-label="${unread ? "Unread: " : ""}${notificationEscape(item.title || "Notification")}"
                                     onclick="openNotification(${id}, '${referenceType}', ${safeReferenceId})">
-                                <span class="notification-history-icon"
-                                      aria-hidden="true">
+                                <span class="notification-history-icon" aria-hidden="true">
                                     <span>${notificationCategoryIcon(category)}</span>
                                 </span>
                                 <span class="notification-history-card-body">
@@ -6272,7 +6334,16 @@ function showSection(sectionId, element) {
                                 </span>
                                 ${unread ? '<span class="notification-history-new">NEW</span>' : ""}
                             </button>`;
-                    }).join("");
+                    }
+
+                    list.innerHTML = Object.entries(groups)
+                        .filter(([, groupItems]) => groupItems.length > 0)
+                        .map(([label, groupItems]) => `
+                            <section class="notification-feed-group">
+                                <h3 class="notification-feed-heading">${label}</h3>
+                                ${groupItems.map(renderCard).join("")}
+                            </section>
+                        `).join("");
 
                     if (!list.innerHTML.trim()) {
                         list.innerHTML =
@@ -6291,6 +6362,7 @@ function showSection(sectionId, element) {
                             ? results[0]
                             : (results[0]?.notifications || []);
 
+                        cachedNotifications = items;
                         const count = Number(results[1]?.unreadCount || 0);
                         const readAllButton = document.getElementById("notificationReadAll");
                         if (readAllButton) readAllButton.hidden = count <= 0;
