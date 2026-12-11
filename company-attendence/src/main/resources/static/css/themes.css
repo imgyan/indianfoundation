@@ -3462,3 +3462,89 @@ tr:hover td {
         height: 34px;
     }
 }
+
+/* Compact notification feed */
+#notificationList .notification-history-card.notification-compact-row {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 5px !important;
+    width: 100%;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 12px 10px !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--border-color) !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    text-align: left;
+}
+
+#notificationList .notification-compact-heading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+}
+
+#notificationList .notification-compact-heading strong {
+    flex: 1;
+    min-width: 0;
+    color: var(--text-primary);
+    font-size: 13px;
+    font-weight: 750;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+#notificationList .notification-compact-icon {
+    margin-right: 4px;
+}
+
+#notificationList .notification-compact-heading .notification-history-date {
+    flex: 0 0 auto;
+    color: var(--text-muted);
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+#notificationList .notification-compact-message,
+#notificationList .notification-compact-detail {
+    display: block;
+    padding-left: 23px;
+    font-size: 12px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+#notificationList .notification-compact-message {
+    color: var(--text-secondary);
+}
+
+#notificationList .notification-compact-detail {
+    color: var(--text-muted);
+}
+
+#notificationList .notification-history-card.notification-compact-row.unread {
+    border-left: 0 !important;
+}
+
+#notificationList .notification-history-unread-dot {
+    flex: 0 0 7px;
+    width: 7px;
+    height: 7px;
+    margin: 0;
+    border-radius: 50%;
+    background: var(--accent-primary);
+}
+
+@media (max-width: 760px) {
+    #notificationList .notification-compact-heading strong {
+        font-size: 12px;
+    }
+    #notificationList .notification-compact-heading .notification-history-date {
+        font-size: 10px;
+    }
+}

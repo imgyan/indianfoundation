@@ -6278,11 +6278,17 @@ function showSection(sectionId, element) {
                             item.title || "Notification"
                         );
                         const category = notificationCategoryOf(item);
+                        const icon = notificationCategoryIcon(category);
                         const displayMessage =
                             notificationDisplayMessage(item, category);
-                        const safeMessage = notificationEscape(displayMessage);
-                        const originalMessage =
-                            notificationEscape(item.message || "");
+
+                        const separator = displayMessage.indexOf(":");
+                        const primaryMessage = separator >= 0
+                            ? displayMessage.substring(0, separator + 1).trim()
+                            : displayMessage;
+                        const detailMessage = separator >= 0
+                            ? displayMessage.substring(separator + 1).trim()
+                            : category;
 
                         const date = item.createdAt
                             ? new Date(item.createdAt) : null;
@@ -6317,33 +6323,20 @@ function showSection(sectionId, element) {
 
                         return `
                             <button type="button"
-                                    class="notification-history-card category-${category} ${unread ? "unread" : "read"}"
+                                    class="notification-history-card notification-compact-row ${unread ? "unread" : "read"}"
                                     aria-label="${unread ? "Unread notification: " : "Notification: "}${title}"
                                     onclick="openNotification(${id}, '${referenceType}', ${safeReferenceId})">
-                                <span class="notification-history-icon" aria-hidden="true">
-                                    ${notificationCategoryIcon(category)}
+                                <span class="notification-compact-heading">
+                                    <strong>
+                                        <span class="notification-compact-icon" aria-hidden="true">${icon}</span>
+                                        ${title}
+                                    </strong>
+                                    <span class="notification-history-date"
+                                          title="${notificationEscape(fullDate)}">${notificationEscape(relativeDate)}</span>
+                                    ${unread ? '<span class="notification-history-unread-dot" aria-label="Unread"></span>' : ""}
                                 </span>
-
-                                <span class="notification-history-card-body">
-                                    <span class="notification-history-card-top">
-                                        <strong>${title}</strong>
-                                    </span>
-
-                                    <span class="notification-history-message"
-                                          title="${originalMessage}">${safeMessage || "No additional details."}</span>
-
-                                    <span class="notification-history-meta">
-                                        <span class="notification-history-category-label">
-                                            ${notificationEscape(category)}
-                                        </span>
-                                        <span class="notification-history-date"
-                                              title="${notificationEscape(fullDate)}">
-                                            ${notificationEscape(relativeDate)}
-                                        </span>
-                                    </span>
-                                </span>
-
-                                ${unread ? '<span class="notification-history-unread-dot" aria-label="Unread"></span>' : ""}
+                                <span class="notification-compact-message">${notificationEscape(primaryMessage || "No additional details.")}</span>
+                                <span class="notification-compact-detail">${notificationEscape(detailMessage)}</span>
                             </button>`;
                     }
 
