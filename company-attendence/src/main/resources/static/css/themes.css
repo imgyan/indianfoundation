@@ -2106,8 +2106,9 @@ tr:hover td {
 .notification-panel {
     display: flex;
     flex-direction: column;
-    width: min(410px, calc(100vw - 28px));
-    max-height: min(570px, 72vh);
+    width: min(460px, calc(100vw - 28px));
+    height: min(760px, 78vh);
+    max-height: 78vh;
     border-radius: 18px;
     border: 1px solid var(--border-strong);
     background: var(--bg-surface);
@@ -2150,6 +2151,7 @@ tr:hover td {
     max-height: none;
     overflow-y: auto;
     overscroll-behavior: contain;
+    padding: 12px;
 }
 
 .notification-item {
@@ -2354,12 +2356,16 @@ tr:hover td {
         top: 76px;
         right: 12px;
         width: min(410px, calc(100vw - 24px));
-        max-height: min(68vh, 560px);
+        height: min(760px, 78vh);
+        max-height: 78vh;
         border-radius: 16px;
     }
 
     .notification-list {
-        max-height: min(48vh, 390px);
+        flex: 1 1 auto;
+        min-height: 0;
+        max-height: none;
+        overflow-y: auto;
     }
 
     .notification-history-stats {
@@ -2429,7 +2435,7 @@ tr:hover td {
 }
 
 /* Notification history: enforce themed card layout */
-#notificationHistoryList .notification-history-card {
+#notificationList .notification-history-card {
     display: flex !important;
     width: 100% !important;
     box-sizing: border-box !important;
@@ -2446,12 +2452,12 @@ tr:hover td {
     cursor: pointer;
 }
 
-#notificationHistoryList .notification-history-card.unread {
+#notificationList .notification-history-card.unread {
     background: var(--bg-accent-soft) !important;
     border-left: 3px solid var(--accent-primary) !important;
 }
 
-#notificationHistoryList .notification-history-card-body {
+#notificationList .notification-history-card-body {
     display: flex;
     flex: 1;
     min-width: 0;
@@ -2459,7 +2465,7 @@ tr:hover td {
     gap: 7px;
 }
 
-#notificationHistoryList .notification-history-card-top {
+#notificationList .notification-history-card-top {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -2467,14 +2473,14 @@ tr:hover td {
     gap: 6px;
 }
 
-#notificationHistoryList .notification-history-message,
-#notificationHistoryList .notification-history-date {
+#notificationList .notification-history-message,
+#notificationList .notification-history-date {
     display: block;
     white-space: normal;
     overflow-wrap: anywhere;
 }
 
-#notificationHistoryList .notification-history-icon {
+#notificationList .notification-history-icon {
     display: inline-flex;
     flex: 0 0 42px;
     width: 42px;
@@ -2486,12 +2492,12 @@ tr:hover td {
 }
 
 @media (max-width: 760px) {
-    #notificationHistoryList .notification-history-card {
+    #notificationList .notification-history-card {
         padding: 13px 11px !important;
         gap: 9px;
     }
 
-    #notificationHistoryList .notification-history-icon {
+    #notificationList .notification-history-icon {
         flex-basis: 36px;
         width: 36px;
         height: 36px;
@@ -2499,14 +2505,14 @@ tr:hover td {
 }
 
 /* Social-style notification history feed */
-#notificationHistoryList .notification-feed-group {
+#notificationList .notification-feed-group {
     display: flex;
     flex-direction: column;
     gap: 10px;
     margin-bottom: 20px;
 }
 
-#notificationHistoryList .notification-feed-heading {
+#notificationList .notification-feed-heading {
     margin: 8px 2px 2px;
     color: var(--text-primary);
     font-size: 14px;
@@ -2514,7 +2520,7 @@ tr:hover td {
     letter-spacing: -.02em;
 }
 
-#notificationHistoryList .notification-history-card {
+#notificationList .notification-history-card {
     display: flex !important;
     width: 100% !important;
     box-sizing: border-box !important;
@@ -2535,24 +2541,24 @@ tr:hover td {
                 background .18s ease, box-shadow .18s ease;
 }
 
-#notificationHistoryList .notification-history-card:hover {
+#notificationList .notification-history-card:hover {
     transform: translateY(-2px);
     border-color: var(--accent-primary) !important;
     background: var(--bg-surface-hover) !important;
     box-shadow: 0 9px 24px rgba(0, 0, 0, .13);
 }
 
-#notificationHistoryList .notification-history-card:focus-visible {
+#notificationList .notification-history-card:focus-visible {
     outline: 2px solid var(--accent-primary);
     outline-offset: 3px;
 }
 
-#notificationHistoryList .notification-history-card.unread {
+#notificationList .notification-history-card.unread {
     background: var(--bg-accent-soft) !important;
     border-left: 4px solid var(--accent-primary) !important;
 }
 
-#notificationHistoryList .notification-history-card-body {
+#notificationList .notification-history-card-body {
     display: flex;
     flex: 1 1 auto;
     min-width: 0;
@@ -2560,7 +2566,7 @@ tr:hover td {
     gap: 8px;
 }
 
-#notificationHistoryList .notification-history-card-top {
+#notificationList .notification-history-card-top {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -2568,7 +2574,7 @@ tr:hover td {
     gap: 7px 12px;
 }
 
-#notificationHistoryList .notification-history-card-top strong {
+#notificationList .notification-history-card-top strong {
     display: block;
     min-width: 0;
     color: var(--text-primary);
@@ -2577,7 +2583,7 @@ tr:hover td {
     line-height: 1.45;
 }
 
-#notificationHistoryList .notification-history-category {
+#notificationList .notification-history-category {
     display: inline-flex;
     align-items: center;
     padding: 4px 9px;
@@ -2590,7 +2596,7 @@ tr:hover td {
     text-transform: capitalize;
 }
 
-#notificationHistoryList .notification-history-message {
+#notificationList .notification-history-message {
     display: block;
     color: var(--text-secondary);
     font-size: 12px;
@@ -2598,7 +2604,7 @@ tr:hover td {
     overflow-wrap: anywhere;
 }
 
-#notificationHistoryList .notification-history-date {
+#notificationList .notification-history-date {
     display: block;
     color: var(--text-secondary);
     font-size: 10px;
@@ -2606,7 +2612,7 @@ tr:hover td {
     opacity: .85;
 }
 
-#notificationHistoryList .notification-history-icon {
+#notificationList .notification-history-icon {
     display: inline-flex;
     flex: 0 0 44px;
     width: 44px;
@@ -2619,7 +2625,7 @@ tr:hover td {
     font-size: 19px;
 }
 
-#notificationHistoryList .notification-history-new {
+#notificationList .notification-history-new {
     flex: 0 0 auto;
     align-self: center;
     padding: 5px 8px;
@@ -2632,13 +2638,13 @@ tr:hover td {
 }
 
 @media (max-width: 600px) {
-    #notificationHistoryList .notification-history-card {
+    #notificationList .notification-history-card {
         gap: 10px !important;
         padding: 13px 11px !important;
         border-radius: 14px !important;
     }
 
-    #notificationHistoryList .notification-history-icon {
+    #notificationList .notification-history-icon {
         flex-basis: 38px;
         width: 38px;
         height: 38px;
@@ -2646,15 +2652,15 @@ tr:hover td {
         font-size: 17px;
     }
 
-    #notificationHistoryList .notification-history-card-top {
+    #notificationList .notification-history-card-top {
         align-items: flex-start;
     }
 
-    #notificationHistoryList .notification-history-card-top strong {
+    #notificationList .notification-history-card-top strong {
         font-size: 12px;
     }
 
-    #notificationHistoryList .notification-history-new {
+    #notificationList .notification-history-new {
         padding: 4px 6px;
         font-size: 8px;
     }
