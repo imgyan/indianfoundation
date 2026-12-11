@@ -6220,16 +6220,30 @@ function showSection(sectionId, element) {
                                     const fullDate = validDate
                                         ? formatNotificationDate(item.createdAt)
                                         : "Date unavailable";
-                                    const relativeDate = validDate
-                                        ? new Intl.RelativeTimeFormat(
+                                    let relativeDate = "Date unavailable";
+                                    if (validDate) {
+                                        const diffMinutes = Math.round(
+                                            (date.getTime() - Date.now()) / 60000
+                                        );
+                                        const absMinutes = Math.abs(diffMinutes);
+                                        const formatter = new Intl.RelativeTimeFormat(
                                             undefined, { numeric: "auto" }
-                                          ).format(
-                                            Math.round(
-                                                (date.getTime() - Date.now()) / 60000
-                                            ),
-                                            "minute"
-                                          )
-                                        : "Date unavailable";
+                                        );
+
+                                        if (absMinutes < 60) {
+                                            relativeDate = formatter.format(
+                                                diffMinutes, "minute"
+                                            );
+                                        } else if (absMinutes < 1440) {
+                                            relativeDate = formatter.format(
+                                                Math.round(diffMinutes / 60), "hour"
+                                            );
+                                        } else {
+                                            relativeDate = formatter.format(
+                                                Math.round(diffMinutes / 1440), "day"
+                                            );
+                                        }
+                                    }
 
                                     const category =
                                         notificationCategoryOf(item);
@@ -6244,11 +6258,10 @@ function showSection(sectionId, element) {
                                             <span class="notification-history-card-body">
                                                 <span class="notification-history-card-top">
                                                     <strong>${notificationEscape(item.title || "Notification")}</strong>
-                                                    <span class="notification-history-category">${notificationEscape(category)}</span>
                                                 </span>
                                                 <span class="notification-history-message">${notificationEscape(item.message || "")}</span>
                                                 <span class="notification-history-date"
-                                                      title="${notificationEscape(fullDate)}">${notificationEscape(relativeDate)} · ${notificationEscape(fullDate)}</span>
+                                                      title="${notificationEscape(fullDate)}">${notificationEscape(relativeDate)} · ${notificationEscape(category)}</span>
                                             </span>
                                             ${unread ? '<span class="notification-history-new">NEW</span>' : ""}
                                         </button>`;
@@ -6287,9 +6300,9 @@ function showSection(sectionId, element) {
                         const subtitle = document.getElementById("notificationPanelSubtitle");
                         if (subtitle) {
                             subtitle.textContent = count > 0
-                                ? `${count} unread notification(s)`
+                                ? `${count} unread`
                                 : items.length > 0
-                                    ? `All caught up · ${items.length} notification(s)`
+                                    ? `${items.length} notifications`
                                     : "No notifications yet";
                         }
 
