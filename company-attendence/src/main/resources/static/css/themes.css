@@ -3347,3 +3347,118 @@ tr:hover td {
 #notificationList .notification-history-card::before {
     content: none !important;
 }
+
+/* Individual notification cards - compact and clearly separated */
+#notificationList .notification-history-card {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    width: 100%;
+    margin-bottom: 3px;
+    padding: 14px !important;
+    border: 1px solid var(--border-color);
+    border-radius: 14px !important;
+    background: var(--bg-surface);
+    text-align: left;
+}
+
+#notificationList .notification-history-card::before {
+    content: none !important;
+}
+
+#notificationList .notification-history-card.read {
+    background: var(--bg-surface);
+    border-left: 1px solid var(--border-color) !important;
+}
+
+#notificationList .notification-history-card.unread {
+    background: var(--bg-accent-soft);
+    border-left: 3px solid var(--accent-primary) !important;
+}
+
+#notificationList .notification-history-icon {
+    display: flex;
+    flex: 0 0 38px;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border: 1px solid var(--border-color);
+    border-radius: 11px;
+    background: var(--bg-surface-alt);
+    font-size: 17px;
+}
+
+#notificationList .notification-history-card-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    gap: 7px;
+}
+
+#notificationList .notification-history-card-top strong {
+    display: block;
+    color: var(--text-primary);
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.45;
+}
+
+#notificationList .notification-history-message {
+    display: -webkit-box;
+    overflow: hidden;
+    color: var(--text-secondary);
+    font-size: 12px;
+    line-height: 1.55;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+#notificationList .notification-history-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 2px;
+}
+
+#notificationList .notification-history-category-label {
+    padding: 3px 8px;
+    border: 1px solid var(--border-color);
+    border-radius: 20px;
+    background: var(--bg-surface-alt);
+    color: var(--text-secondary);
+    font-size: 10px;
+    font-weight: 650;
+}
+
+#notificationList .notification-history-date {
+    color: var(--text-muted);
+    font-size: 10px;
+}
+
+#notificationList .notification-history-unread-dot {
+    flex: 0 0 8px;
+    width: 8px;
+    height: 8px;
+    margin: 5px 2px 0 0;
+    border-radius: 50%;
+    background: var(--accent-primary);
+}
+
+@media (max-width: 760px) {
+    #notificationList .notification-history-card {
+        gap: 9px;
+        padding: 11px !important;
+    }
+
+    #notificationList .notification-history-icon {
+        flex-basis: 34px;
+        width: 34px;
+        height: 34px;
+    }
+}

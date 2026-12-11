@@ -6267,16 +6267,25 @@ function showSection(sectionId, element) {
 
                         const unread = !item.read && !item.readAt;
                         const referenceId = item.referenceId == null
-                            ? null
-                            : Number(item.referenceId);
+                            ? null : Number(item.referenceId);
                         const safeReferenceId =
                             Number.isSafeInteger(referenceId) && referenceId > 0
-                                ? referenceId
-                                : "null";
+                                ? referenceId : "null";
 
                         const referenceType =
                             notificationEscape(item.referenceType || "");
-                        const date = item.createdAt ? new Date(item.createdAt) : null;
+                        const title = notificationEscape(
+                            item.title || "Notification"
+                        );
+                        const category = notificationCategoryOf(item);
+                        const displayMessage =
+                            notificationDisplayMessage(item, category);
+                        const safeMessage = notificationEscape(displayMessage);
+                        const originalMessage =
+                            notificationEscape(item.message || "");
+
+                        const date = item.createdAt
+                            ? new Date(item.createdAt) : null;
                         const validDate = date && !Number.isNaN(date.getTime());
                         const fullDate = validDate
                             ? formatNotificationDate(item.createdAt)
@@ -6306,33 +6315,35 @@ function showSection(sectionId, element) {
                             }
                         }
 
-                        const category = notificationCategoryOf(item);
-                        const displayMessage =
-                            notificationDisplayMessage(item, category);
-                        const originalMessage =
-                            notificationEscape(item.message || "");
-
                         return `
                             <button type="button"
                                     class="notification-history-card category-${category} ${unread ? "unread" : "read"}"
-                                    aria-label="${unread ? "Unread: " : ""}${notificationEscape(item.title || "Notification")}"
+                                    aria-label="${unread ? "Unread notification: " : "Notification: "}${title}"
                                     onclick="openNotification(${id}, '${referenceType}', ${safeReferenceId})">
                                 <span class="notification-history-icon" aria-hidden="true">
-                                    <span>${notificationCategoryIcon(category)}</span>
+                                    ${notificationCategoryIcon(category)}
                                 </span>
+
                                 <span class="notification-history-card-body">
                                     <span class="notification-history-card-top">
-                                        <strong>${notificationEscape(item.title || "Notification")}</strong>
+                                        <strong>${title}</strong>
                                     </span>
+
                                     <span class="notification-history-message"
-                                          title="${originalMessage}">${notificationEscape(displayMessage)}</span>
+                                          title="${originalMessage}">${safeMessage || "No additional details."}</span>
+
                                     <span class="notification-history-meta">
-                                        <span class="notification-history-category-label">${notificationEscape(category)}</span>
+                                        <span class="notification-history-category-label">
+                                            ${notificationEscape(category)}
+                                        </span>
                                         <span class="notification-history-date"
-                                              title="${notificationEscape(fullDate)}">${notificationEscape(relativeDate)}</span>
+                                              title="${notificationEscape(fullDate)}">
+                                            ${notificationEscape(relativeDate)}
+                                        </span>
                                     </span>
                                 </span>
-                                ${unread ? '<span class="notification-history-new">NEW</span>' : ""}
+
+                                ${unread ? '<span class="notification-history-unread-dot" aria-label="Unread"></span>' : ""}
                             </button>`;
                     }
 
