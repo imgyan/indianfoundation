@@ -6194,121 +6194,85 @@ function showSection(sectionId, element) {
                              - (Number.isFinite(aTime) ? aTime : 0);
                     });
 
-                    const today = new Date();
-                    const yesterday = new Date(today);
-                    yesterday.setDate(today.getDate() - 1);
+                    list.innerHTML = sortedItems.map(item => {
+                        const id = Number(item.id);
+                        if (!Number.isSafeInteger(id) || id <= 0) return "";
 
-                    const dateKey = date =>
-                        `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+                        const unread = !item.read && !item.readAt;
+                        const referenceId = item.referenceId == null
+                            ? null
+                            : Number(item.referenceId);
+                        const safeReferenceId =
+                            Number.isSafeInteger(referenceId) && referenceId > 0
+                                ? referenceId
+                                : "null";
 
-                    const todayKey = dateKey(today);
-                    const yesterdayKey = dateKey(yesterday);
+                        const referenceType =
+                            notificationEscape(item.referenceType || "");
+                        const date = item.createdAt
+                            ? new Date(item.createdAt)
+                            : null;
+                        const validDate =
+                            date && !Number.isNaN(date.getTime());
+                        const fullDate = validDate
+                            ? formatNotificationDate(item.createdAt)
+                            : "Date unavailable";
+                        let relativeDate = "Date unavailable";
 
-                    const groups = new Map([
-                        ["Today", []],
-                        ["Yesterday", []],
-                        ["Earlier", []]
-                    ]);
+                        if (validDate) {
+                            const diffMinutes = Math.round(
+                                (date.getTime() - Date.now()) / 60000
+                            );
+                            const absMinutes = Math.abs(diffMinutes);
+                            const formatter = new Intl.RelativeTimeFormat(
+                                undefined, { numeric: "auto" }
+                            );
 
-                    sortedItems.forEach(item => {
-                        const date = item.createdAt ? new Date(item.createdAt) : null;
-                        const validDate = date && !Number.isNaN(date.getTime());
-                        const key = validDate ? dateKey(date) : "";
-                        const group = key === todayKey
-                            ? "Today"
-                            : key === yesterdayKey
-                                ? "Yesterday"
-                                : "Earlier";
-                        groups.get(group).push(item);
-                    });
+                            if (absMinutes < 60) {
+                                relativeDate = formatter.format(
+                                    diffMinutes, "minute"
+                                );
+                            } else if (absMinutes < 1440) {
+                                relativeDate = formatter.format(
+                                    Math.round(diffMinutes / 60), "hour"
+                                );
+                            } else {
+                                relativeDate = formatter.format(
+                                    Math.round(diffMinutes / 1440), "day"
+                                );
+                            }
+                        }
 
-                    list.innerHTML = Array.from(groups.entries())
-                        .filter(([, groupItems]) => groupItems.length)
-                        .map(([groupName, groupItems]) => `
-                            <section class="notification-feed-group"
-                                     aria-label="${groupName} notifications">
-                                <h3 class="notification-feed-heading">${groupName}</h3>
-                                ${groupItems.map(item => {
-                                    const id = Number(item.id);
-                                    if (!Number.isSafeInteger(id) || id <= 0) return "";
+                        const category = notificationCategoryOf(item);
+                        const displayMessage =
+                            notificationDisplayMessage(item, category);
+                        const originalMessage =
+                            notificationEscape(item.message || "");
 
-                                    const unread = !item.read && !item.readAt;
-                                    const referenceId = item.referenceId == null
-                                        ? null
-                                        : Number(item.referenceId);
-                                    const safeReferenceId =
-                                        Number.isSafeInteger(referenceId) && referenceId > 0
-                                            ? referenceId
-                                            : "null";
-
-                                    const referenceType =
-                                        notificationEscape(item.referenceType || "");
-                                    const date = item.createdAt
-                                        ? new Date(item.createdAt)
-                                        : null;
-                                    const validDate =
-                                        date && !Number.isNaN(date.getTime());
-                                    const fullDate = validDate
-                                        ? formatNotificationDate(item.createdAt)
-                                        : "Date unavailable";
-                                    let relativeDate = "Date unavailable";
-                                    if (validDate) {
-                                        const diffMinutes = Math.round(
-                                            (date.getTime() - Date.now()) / 60000
-                                        );
-                                        const absMinutes = Math.abs(diffMinutes);
-                                        const formatter = new Intl.RelativeTimeFormat(
-                                            undefined, { numeric: "auto" }
-                                        );
-
-                                        if (absMinutes < 60) {
-                                            relativeDate = formatter.format(
-                                                diffMinutes, "minute"
-                                            );
-                                        } else if (absMinutes < 1440) {
-                                            relativeDate = formatter.format(
-                                                Math.round(diffMinutes / 60), "hour"
-                                            );
-                                        } else {
-                                            relativeDate = formatter.format(
-                                                Math.round(diffMinutes / 1440), "day"
-                                            );
-                                        }
-                                    }
-
-                                    const category =
-                                        notificationCategoryOf(item);
-                                    const displayMessage =
-                                        notificationDisplayMessage(item, category);
-                                    const originalMessage =
-                                        notificationEscape(item.message || "");
-
-                                    return `
-                                        <button type="button"
-                                                class="notification-history-card category-${category} ${unread ? "unread" : "read"}"
-                                                aria-label="${unread ? "Unread: " : ""}${notificationEscape(item.title || "Notification")}"
-                                                onclick="openNotification(${id}, '${referenceType}', ${safeReferenceId})">
-                                            <span class="notification-history-icon"
-                                                  aria-hidden="true">
-                                                <span>${notificationCategoryIcon(category)}</span>
-                                            </span>
-                                            <span class="notification-history-card-body">
-                                                <span class="notification-history-card-top">
-                                                    <strong>${notificationEscape(item.title || "Notification")}</strong>
-                                                </span>
-                                                <span class="notification-history-message"
-                                                      title="${originalMessage}">${notificationEscape(displayMessage)}</span>
-                                                <span class="notification-history-meta">
-                                                    <span class="notification-history-category-label">${notificationEscape(category)}</span>
-                                                    <span class="notification-history-date"
-                                                          title="${notificationEscape(fullDate)}">${notificationEscape(relativeDate)}</span>
-                                                </span>
-                                            </span>
-                                            ${unread ? '<span class="notification-history-new">NEW</span>' : ""}
-                                        </button>`;
-                                }).join("")}
-                            </section>
-                        `).join("");
+                        return `
+                            <button type="button"
+                                    class="notification-history-card category-${category} ${unread ? "unread" : "read"}"
+                                    aria-label="${unread ? "Unread: " : ""}${notificationEscape(item.title || "Notification")}"
+                                    onclick="openNotification(${id}, '${referenceType}', ${safeReferenceId})">
+                                <span class="notification-history-icon"
+                                      aria-hidden="true">
+                                    <span>${notificationCategoryIcon(category)}</span>
+                                </span>
+                                <span class="notification-history-card-body">
+                                    <span class="notification-history-card-top">
+                                        <strong>${notificationEscape(item.title || "Notification")}</strong>
+                                    </span>
+                                    <span class="notification-history-message"
+                                          title="${originalMessage}">${notificationEscape(displayMessage)}</span>
+                                    <span class="notification-history-meta">
+                                        <span class="notification-history-category-label">${notificationEscape(category)}</span>
+                                        <span class="notification-history-date"
+                                              title="${notificationEscape(fullDate)}">${notificationEscape(relativeDate)}</span>
+                                    </span>
+                                </span>
+                                ${unread ? '<span class="notification-history-new">NEW</span>' : ""}
+                            </button>`;
+                    }).join("");
 
                     if (!list.innerHTML.trim()) {
                         list.innerHTML =
