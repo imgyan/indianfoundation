@@ -416,6 +416,98 @@ public class NotificationService {
         );
     }
 
+    @Transactional
+    public void notifySalaryStructureEffective(String employeeId, Long structureId) {
+        notifySalaryEvent(employeeId, "SALARY_STRUCTURE_EFFECTIVE",
+                "Salary details now effective",
+                "Your scheduled salary structure is now effective. View your Salary Details.",
+                "SALARY_STRUCTURE", structureId,
+                "salary-structure-effective:" + structureId);
+    }
+
+    public void notifySalaryStructureCreated(String employeeId, Long structureId) {
+        notifySalaryEvent(employeeId, "SALARY_STRUCTURE_CREATED",
+                "Salary details updated",
+                "Your salary structure has been created or updated.",
+                "SALARY_STRUCTURE", structureId,
+                "salary-structure:" + structureId);
+    }
+
+    @Transactional
+    public void notifySalaryRevisionScheduled(
+            String employeeId, Long revisionId, java.time.LocalDate effectiveFrom) {
+        notifySalaryEvent(employeeId, "SALARY_REVISION_SCHEDULED",
+                "Salary revision scheduled",
+                "A salary revision has been scheduled to take effect on "
+                        + effectiveFrom + ". Your current salary remains unchanged until then.",
+                "SALARY_REVISION", revisionId,
+                "salary-revision-scheduled:" + revisionId);
+    }
+
+    @Transactional
+    public void notifySalaryRevisionEffective(String employeeId, Long revisionId) {
+        notifySalaryEvent(employeeId, "SALARY_REVISION_EFFECTIVE",
+                "Salary revision now effective",
+                "Your scheduled salary revision is now effective. View your Salary Details.",
+                "SALARY_REVISION", revisionId,
+                "salary-revision-effective:" + revisionId);
+    }
+
+    @Transactional
+    public void notifySalaryRevised(String employeeId, Long revisionId) {
+        notifySalaryEvent(employeeId, "SALARY_REVISED",
+                "Salary revised",
+                "Your salary has been revised. View your Salary Details for information.",
+                "SALARY_REVISION", revisionId,
+                "salary-revision:" + revisionId);
+    }
+
+    @Transactional
+    public void notifyPayslipIssued(String employeeId, Long payslipId, boolean correction) {
+        notifySalaryEvent(employeeId,
+                correction ? "PAYSLIP_CORRECTED" : "PAYSLIP_ISSUED",
+                correction ? "Corrected payslip issued" : "New payslip available",
+                correction
+                        ? "A corrected payslip has been issued and is available to view."
+                        : "Your monthly payslip is now available to view and download.",
+                "PAYSLIP", payslipId,
+                "payslip-issued:" + payslipId);
+    }
+
+    @Transactional
+    public void notifyPayslipVoided(String employeeId, Long payslipId) {
+        notifySalaryEvent(employeeId, "PAYSLIP_VOIDED",
+                "Payslip voided",
+                "A previously issued payslip has been voided. Contact the administrator if you need details.",
+                "PAYSLIP_VOID", payslipId,
+                "payslip-voided:" + payslipId);
+    }
+
+    private void notifySalaryEvent(
+            String employeeId,
+            String type,
+            String title,
+            String message,
+            String referenceType,
+            Long referenceId,
+            String dedupeKey) {
+
+        if (employeeId == null || employeeId.isBlank() || referenceId == null) {
+            return;
+        }
+
+        Employee recipient = employeeRepository
+                .findByEmployeeIdOrUsername(employeeId, employeeId)
+                .filter(Employee::isActive)
+                .orElse(null);
+
+        if (recipient == null || notificationRepository.existsByDedupeKey(dedupeKey)) {
+            return;
+        }
+
+        create(recipient, type, title, message, referenceType, referenceId, dedupeKey);
+    }
+
     private Map<String, Object> toResponse(Notification notification) {
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("id", notification.getId());

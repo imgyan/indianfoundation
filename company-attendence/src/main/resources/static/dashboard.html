@@ -8,6 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/css/themes.css?v=946d4dc">
+    <link rel="stylesheet" href="/css/salary-management.css?v=1">
     <link rel="manifest" href="/manifest.webmanifest">
     <meta name="theme-color" content="#2563eb">
     <link rel="icon" href="/icons/favicon-32.png" sizes="any">
@@ -301,6 +302,7 @@
                 <a id="myTasksMenu" onclick="showSection('myTasks',this);loadMyTasks()">✓ &nbsp; My Tasks</a>
                 <a id="taskManagementMenu" onclick="showSection('taskManagement',this);loadTaskManagement()">▤ &nbsp; Task Management</a>
                 <a id="fileWorkflowMenu" onclick="showSection('fileWorkflow',this);loadFileWorkflow()">▣ &nbsp; File Workflow</a>
+                <a id="salaryManagementMenu" onclick="showSection('salaryManagement',this)">₹ &nbsp; Salary &amp; Payslips</a>
             </nav>
         </div>
         <div class="sidebar-bottom">
@@ -965,6 +967,15 @@ leave requests, expense claims, and workforce records efficiently.<br><br>
                 <p id="fileWorkflowMessage" role="status" aria-live="polite"></p>
             </section>
 
+            <section id="salaryManagement" class="page-section hidden">
+                <div id="salaryManagementMount">
+                    <div class="dashboard-card">
+                        <h2>Salary &amp; Payslips</h2>
+                        <p>Loading salary management module...</p>
+                    </div>
+                </div>
+            </section>
+
         </div>
     </main>
 </div>
@@ -1197,6 +1208,8 @@ leave requests, expense claims, and workforce records efficiently.<br><br>
 
 
 
+
+		window.api = api;
 
 		function formatDuration(minutes) {
 
@@ -5000,6 +5013,7 @@ function showSection(sectionId, element) {
 
 				taskManagement: "Task Management",
                                 fileWorkflow: "Employee File Workflow",
+                                salaryManagement: "Salary & Payslips",
 			};
 
 
@@ -5008,7 +5022,9 @@ function showSection(sectionId, element) {
 
 
 
-			document.getElementById("pageTitle").textContent = titles[sectionId];
+			if (sectionId === "salaryManagement") window.loadSalaryManagement?.();
+
+                        document.getElementById("pageTitle").textContent = titles[sectionId];
 
 
 
@@ -7133,5 +7149,6 @@ function showSection(sectionId, element) {
 
 
 </script>
+<script src="/js/salary-management.js?v=1"></script>
 </body>
 </html>
