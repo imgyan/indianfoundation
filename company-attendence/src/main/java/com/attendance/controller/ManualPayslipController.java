@@ -18,6 +18,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.io.IOException;
+import java.time.Month;
 import java.util.List;
 import java.util.Map;
 
@@ -242,11 +243,21 @@ public class ManualPayslipController {
 
         Resource resource = pdfService.load(payslip.getPdfFileName());
 
+        String employeeId = payslip.getEmployeeIdSnapshot()
+                .replaceAll("[^A-Za-z0-9_-]", "_");
+
+        String month = Month.of(payslip.getSalaryMonth())
+                .getDisplayName(java.time.format.TextStyle.FULL,
+                        java.util.Locale.ENGLISH);
+
+        String filename = employeeId + "_" + month + "_"
+                + payslip.getSalaryYear() + "_Salary_Payslip.pdf";
+
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_PDF)
                 .header(HttpHeaders.CONTENT_DISPOSITION,
                         ContentDisposition.attachment()
-                                .filename("payslip-" + payslip.getId() + ".pdf")
+                                .filename(filename)
                                 .build().toString())
                 .body(resource);
     }
