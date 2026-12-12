@@ -59,6 +59,8 @@ class ManualPayslipControllerTest {
         ManualPayslip payslip = new ManualPayslip();
         payslip.setId(id);
         payslip.setEmployeeIdSnapshot(employeeId);
+        payslip.setSalaryMonth(11);
+        payslip.setSalaryYear(2026);
         payslip.setStatus(status);
         return payslip;
     }
