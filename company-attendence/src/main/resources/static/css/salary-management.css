@@ -356,3 +356,93 @@
     .salary-field.full { grid-column: auto; }
     .salary-card, .salary-kpi { padding: 14px; }
 }
+
+/* Mobile salary tables: convert rows into readable cards. */
+@media (max-width: 600px) {
+    #salaryContent {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+    }
+
+    .salary-card {
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .salary-table-wrap {
+        width: 100%;
+        max-width: 100%;
+        overflow: visible;
+        border: 0;
+        border-radius: 0;
+    }
+
+    .salary-table {
+        display: block;
+        width: 100%;
+        min-width: 0;
+    }
+
+    .salary-table thead {
+        display: none;
+    }
+
+    .salary-table tbody {
+        display: block;
+        width: 100%;
+    }
+
+    .salary-table tbody tr {
+        display: block;
+        margin-bottom: 12px;
+        padding: 6px 12px;
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        background: var(--bg-surface);
+    }
+
+    .salary-table tbody td {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 12px;
+        width: 100%;
+        padding: 9px 0;
+        white-space: normal;
+        text-align: right;
+        overflow-wrap: anywhere;
+    }
+
+    .salary-table tbody td[data-label]::before {
+        content: attr(data-label);
+        flex: 0 0 40%;
+        color: var(--text-secondary);
+        font-size: 11px;
+        font-weight: 750;
+        text-align: left;
+    }
+
+    .salary-table tbody td[data-label="Actions"] {
+        justify-content: flex-start;
+        flex-wrap: wrap;
+    }
+
+    .salary-table tbody td[data-label="Actions"]::before {
+        flex-basis: 100%;
+    }
+
+    .salary-table tbody td[data-label="Actions"] .salary-btn {
+        margin: 2px;
+    }
+
+    .salary-table tbody td.salary-empty {
+        display: block;
+        text-align: center;
+        border: 0;
+    }
+
+    .salary-table tbody td.salary-empty::before {
+        content: none;
+    }
+}

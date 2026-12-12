@@ -247,7 +247,7 @@
             ${state.structures.map(s => {
                 const gross = ["basicSalary","hra","conveyance","medicalAllowance","specialAllowance","otherEarnings"].reduce((n,k)=>n+Number(s[k]||0),0);
                 const ded = ["providentFund","esi","professionalTax","tds","otherDeductions"].reduce((n,k)=>n+Number(s[k]||0),0);
-                return `<tr><td>${escapeHtml(s.effectiveFrom)}</td><td>${money(s.basicSalary)}</td><td>${money(gross)}</td><td>${money(ded)}</td><td>${status(s.active ? "ACTIVE" : s.scheduled ? "SCHEDULED" : "INACTIVE")}</td></tr>`;
+                return `<tr><td data-label="Effective from">${escapeHtml(s.effectiveFrom)}</td><td data-label="Basic">${money(s.basicSalary)}</td><td data-label="Gross">${money(gross)}</td><td data-label="Deductions">${money(ded)}</td><td data-label="Status">${status(s.active ? "ACTIVE" : s.scheduled ? "SCHEDULED" : "INACTIVE")}</td></tr>`;
             }).join("") || `<tr><td colspan="5" class="salary-empty">No salary structures found.</td></tr>`}
             </tbody></table></div>
             <div class="salary-actions" style="margin-top:15px"><button class="salary-btn primary" data-salary-action="new-structure" type="button">＋ Add structure</button><button class="salary-btn" data-salary-action="new-revision" type="button">Revise salary</button></div>
@@ -255,7 +255,7 @@
     }
 
     function renderRevisions() {
-        const rows = state.revisions.map(r => `<tr><td>${escapeHtml(r.effectiveFrom || "—")}</td><td>${money(r.previousBasicSalary)}</td><td>${money(r.revisedBasicSalary)}</td><td>${escapeHtml(r.reason || "—")}</td><td>${escapeHtml(r.changedBy || "—")}</td></tr>`).join("");
+        const rows = state.revisions.map(r => `<tr><td data-label="Effective date">${escapeHtml(r.effectiveFrom || "—")}</td><td data-label="Previous basic">${money(r.previousBasicSalary)}</td><td data-label="Revised basic">${money(r.revisedBasicSalary)}</td><td data-label="Reason">${escapeHtml(r.reason || "—")}</td><td data-label="Changed by">${escapeHtml(r.changedBy || "—")}</td></tr>`).join("");
         document.getElementById("salaryContent").innerHTML = `<div class="salary-card">
           <div class="salary-card-heading"><div><h3>Salary revision history</h3><p>Recorded changes to salary components and effective dates.</p></div>${state.role === "ADMIN" ? employeePicker() : ""}</div>
           <div class="salary-table-wrap"><table class="salary-table"><thead><tr><th>Effective date</th><th>Previous basic</th><th>Revised basic</th><th>Reason</th><th>Changed by</th></tr></thead><tbody>${rows || `<tr><td colspan="5" class="salary-empty">No salary revisions recorded.</td></tr>`}</tbody></table></div>
@@ -264,11 +264,11 @@
 
     function renderPayslips() {
         const rows = (state.role === "ADMIN" ? state.payslips : state.employeePayslips).map(p => `<tr>
-          <td>${escapeHtml(p.payslipNumber || ("#" + p.id))}</td>
-          <td>${escapeHtml(p.salaryMonth)}/${escapeHtml(p.salaryYear)}</td>
-          <td>${money(p.grossSalary)}</td><td>${money(p.totalDeductions)}</td><td><strong>${money(p.netSalary)}</strong></td>
-          <td>${status(p.status)}</td>
-          <td>${p.status === "ISSUED" ? `<button class="salary-btn" type="button" data-salary-action="download" data-id="${escapeHtml(p.id)}">PDF</button>` : ""}
+          <td data-label="Payslip">${escapeHtml(p.payslipNumber || ("#" + p.id))}</td>
+          <td data-label="Month">${escapeHtml(p.salaryMonth)}/${escapeHtml(p.salaryYear)}</td>
+          <td data-label="Gross">${money(p.grossSalary)}</td><td data-label="Deductions">${money(p.totalDeductions)}</td><td data-label="Net salary"><strong>${money(p.netSalary)}</strong></td>
+          <td data-label="Status">${status(p.status)}</td>
+          <td data-label="Actions">${p.status === "ISSUED" ? `<button class="salary-btn" type="button" data-salary-action="download" data-id="${escapeHtml(p.id)}">PDF</button>` : ""}
           ${state.role === "ADMIN" && p.status === "DRAFT" ? `<button class="salary-btn" type="button" data-salary-action="edit" data-id="${escapeHtml(p.id)}">Edit draft</button><button class="salary-btn primary" type="button" data-salary-action="issue" data-id="${escapeHtml(p.id)}">Issue</button>` : ""}
           ${state.role === "ADMIN" && p.status === "ISSUED" ? `<button class="salary-btn" type="button" data-salary-action="void" data-id="${escapeHtml(p.id)}">Void</button><button class="salary-btn" type="button" data-salary-action="correction" data-id="${escapeHtml(p.id)}">Correct</button>` : ""}
           </td></tr>`).join("");
