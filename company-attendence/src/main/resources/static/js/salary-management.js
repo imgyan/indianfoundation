@@ -375,7 +375,24 @@
                 const link = document.createElement("a");
                 const objectUrl = URL.createObjectURL(blob);
                 link.href = objectUrl;
-                link.download = `payslip-${id}.pdf`;
+
+                const disposition = response.headers.get("Content-Disposition") || "";
+                const encodedFilename = disposition.match(/filename\*\s*=\s*UTF-8''([^;]+)/i);
+                const plainFilename = disposition.match(/filename\s*=\s*"?([^";]+)"?/i);
+                let filename = `payslip-${id}.pdf`;
+
+                try {
+                    if (encodedFilename) {
+                        filename = decodeURIComponent(encodedFilename[1].trim());
+                    } else if (plainFilename) {
+                        filename = plainFilename[1].trim();
+                    }
+                } catch (error) {
+                    console.warn("Unable to decode payslip filename:", error);
+                }
+
+                filename = filename.replaceAll("\\", "_").replaceAll("/", "_").replace(/[:*?"<>|]/g, "_").trim();
+                link.download = filename || `payslip-${id}.pdf`;
                 document.body.appendChild(link);
                 link.click();
                 link.remove();
@@ -469,7 +486,13 @@
                 message(draftId ? "Payslip draft updated." : "Payslip draft created.", "success");
             }
         } catch (error) {
-            message(error.message || "Unable to save changes.", "error");
+            const errorMessage = error.message || "Unable to save changes.";
+            if (form.id === "salaryPayslipForm" &&
+                errorMessage === "A payslip already exists for this employee and month. Use the correction process if needed.") {
+                alert(errorMessage);
+            } else {
+                message(errorMessage, "error");
+            }
         }
     }
 
